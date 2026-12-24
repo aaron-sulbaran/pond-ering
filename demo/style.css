@@ -30,7 +30,7 @@ button:hover, .go:hover { background: var(--bub); border-color: var(--word) }
 /* Words that scroll away go under the ground before they reach the box, and nothing shows below it. */
 #box::after { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--box) }
 #box:focus-within::after { box-shadow: 0 0 0 1px var(--faint) }
-#box::before { content: ''; position: absolute; z-index: -2; inset: -40px -4px -24px; background: linear-gradient(transparent, var(--veil) 40px) }
+#box::before { content: ''; position: absolute; z-index: -2; inset: -40px -4px -28px; background: linear-gradient(transparent, var(--veil) 40px) }
 #note { position: absolute; left: 0; right: 0; bottom: 100%; margin: 0; padding: 8px 0; min-height: 40px; color: var(--word); background: var(--veil) }
 #note:empty { visibility: hidden }
 label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
