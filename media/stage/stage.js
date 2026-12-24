@@ -201,8 +201,8 @@ export const SCENES = {
     return () => {}
   } },
 
-  ...Object.fromEntries([['go-try', 'Try it'], ['go-install', 'Install'], ['go-how', 'How it behaves'], ['go-see', 'What it can see']].map(([name, text]) => [name, { w: 210, h: 60, still: 1, start() {
-    const el = make(`<p class="mine" style="position:absolute;left:0;top:8px;width:262px;height:44px;padding:11px 0 11px 24px;text-align:center"><span style="font:600 17px/22px 'Albert Sans';position:relative">${text}</span></p>`, 'chat'); place(el, { inset: '0', padding: 0 }); set.append(el); set.style.background = 'transparent'; bubble(el.firstChild); return () => {}
+  ...Object.fromEntries([['go-try', 'Try it'], ['go-install', 'Install'], ['go-how', 'How it behaves'], ['go-see', 'What it can see']].map(([name, text]) => [name, { w: 208, h: 60, still: 1, start() {
+    const el = make(`<p class="mine" style="position:absolute;left:0;top:8px;width:208px;max-width:none;height:44px;padding:11px 0 11px 24px;text-align:center"><span style="font:600 17px/22px 'Albert Sans';position:relative">${text}</span></p>`, 'chat'); place(el, { inset: '0', padding: 0 }); set.append(el); set.style.background = 'transparent'; bubble(el.firstChild); return () => {}
   } }])),
 }
 

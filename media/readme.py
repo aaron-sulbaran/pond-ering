@@ -11,7 +11,7 @@ def picture(name, alt, moves=False, width='100%'): # inside something else
     return s + f'  <source media="(prefers-color-scheme: dark)" srcset="media/{name}-night.{end}">\n  <img src="media/{name}-day.{end}" width="{width}" alt="{alt}">\n</picture>'
 
 show_wide = lambda name, alt, moves=False: '<p align="center">\n' + picture(name, alt, moves) + '\n</p>' # by itself: without the paragraph it sits right on the words below
-button = lambda name, to, alt: f'<a href="#{to}">{picture(name, alt, width="161")}</a>' # no space inside the link: it would be underlined
+button = lambda name, to, alt: f'<a href="#{to}">{"".join(l.strip() for l in picture(name, alt, width="160").splitlines())}</a>' # no space inside the link: it would be underlined
 swim = lambda way: show_wide(f'swim-{way}', '', True)
 
 TRY = [('feed', 'Feed them', 'Click open water to drop a crumb, and the nearest koi comes for it. Rest your cursor on the water and one comes to look at you.', 'The cursor clicks the water. A ripple spreads and a red and white koi comes for the crumb.'),
