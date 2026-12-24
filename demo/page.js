@@ -21,8 +21,9 @@ function shape() {
   const w = root.clientWidth, h = innerHeight; isWide = w >= 900
   if (!isWide) return { w, h: Math.round(Math.min(h * 0.4, 380) / CELL) * CELL, layout: {} }
   const cw = Math.min(640, w - 360), cl = Math.round((w - cw) / 2 / CELL) * CELL
-  root.style.setProperty('--cw', cw + 'px'); root.style.setProperty('--cl', cl + 'px')
-  return { w, h, layout: { title: -20, open: { left: 0, right: w }, column: { left: cl, right: cl + cw, top: h - 24 - $('box').offsetHeight } } }
+  const foot = Math.floor((h - 44) / CELL) * CELL // as much water below the chat as above it
+  root.style.setProperty('--cw', cw + 'px'); root.style.setProperty('--cl', cl + 'px'); root.style.setProperty('--foot', h - foot + 'px')
+  return { w, h, layout: { title: -20, open: { left: 0, right: w }, column: { left: cl, right: cl + cw, top: foot - 28 - $('box').offsetHeight, bottom: foot } } }
 }
 // As many koi as the mod would have in as much water.
 const koiFor = ({ w, h, layout: { column: c } }) => {

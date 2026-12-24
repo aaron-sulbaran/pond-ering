@@ -63,7 +63,7 @@ export const KINDS = ['kohaku', 'hariwake', 'tancho', 'sanke', 'asagi', 'chagoi'
 
 export class Pond {
   /**
-   * Sizes are in points. layout.column is the message box { left, right, top }. layout.today is the pond's own Today panel
+   * Sizes are in points. layout.column is the message box { left, right, top }, and with a bottom the calm water ends there. layout.today is the pond's own Today panel
    * { left, bottom of its last task }, which the pond shows through. layout.open is where the other panels end, if known.
    * depth is how flat the water goes under the words, 0 to 1. date sets the season, the moon and the day's own arrangement.
    */
@@ -137,7 +137,7 @@ export class Pond {
     // The pond runs above the chat as well, from the end of the title on. The title is a block of its own, which runs into the
     // chat where the two would nearly touch. With no title known, or one that leaves no room, the top is calm.
     const end = title === 0 ? Infinity : title ? title / c : this.open.l + 40 * u, isPond = end < r - LANE * u
-    this.flats = [{ l, r, t: isPond ? 11 * u : -H, b: 2 * H }, { l: -W, r: !isPond ? l + u : Math.abs(end - l) < LANE * u ? l + LANE * u : end, t: -H, b: 11 * u }]
+    this.flats = [{ l, r, t: isPond ? 11 * u : -H, b: column.bottom ? column.bottom / c : 2 * H }, { l: -W, r: !isPond ? l + u : Math.abs(end - l) < LANE * u ? l + LANE * u : end, t: -H, b: 11 * u }]
     this.strip = isPond ? { l: Math.max(this.flats[1].r, l), r } : null
     if (today) this.flats.push(this.shore = { l: isLane ? this.today.l : this.col.r, r: 2 * W, t: -H, b: this.shore && was ? this.shore.b : this.today.b }); else this.shore = null
     const zone = this.zones.find(z => z.side === 1)
