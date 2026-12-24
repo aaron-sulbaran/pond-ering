@@ -1,0 +1,13 @@
+{
+  "name": "moonpond",
+  "description": "Moon Pond, a pixel-art koi pond behind your chat in the Claude Code desktop app.",
+  "owner": { "name": "Aaron Sulbaran" },
+  "plugins": [
+    {
+      "name": "moonpond",
+      "source": "./plugin",
+      "description": "A pixel-art koi pond behind your chat in the desktop app. It stays out of the way of your words.",
+      "category": "design"
+    }
+  ]
+}

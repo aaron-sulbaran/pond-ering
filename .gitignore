@@ -1,0 +1,11 @@
+.DS_Store
+.env*
+.claude/
+CLAUDE.local.md
+AGENTS.md
+node_modules/
+*.log
+plugin/.claude-plugin/types/
+checks/*.png
+checks/pond-cpu-*.ts
+/real-*.png
