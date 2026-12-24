@@ -43,10 +43,11 @@ const TAU = 6.283
 const NEVER = 1000000
 
 // person: 1 while they write, -1 when nobody has been here for minutes, else 0. waiting: the session waits for them. chat: how
-// many letters wide the chat is with the empty room on both sides of it, or 0 when nobody knows. moon: 0 new, 0.5 full. date:
+// many letters wide the chat is with the empty room on both sides of it, and letters how many the message box is, or 0 when
+// nobody knows. moon: 0 new, 0.5 full. date:
 // the day of the year, which gives the season, the cast and where everything lies. title: how far the session's title goes, in
 // points, or 0 when nobody knows. For checking, 1001 to 1014 calls that visitor and 1015 the low wave.
-const told = values({ person: [-1, 1], waiting: [0, 1], chat: [0, 1023], moon: [0, 1], date: [0, 366], title: [0, 1023] })
+const told = values({ person: [-1, 1], waiting: [0, 1], chat: [0, 1023], letters: [0, 1023], moon: [0, 1], date: [0, 366], title: [0, 1023] })
 
 // <data>
 const RABBIT = 98
@@ -160,7 +161,7 @@ const LANE = 8
 // Measured in the app, in the screen's own points. BAR is the foot of the title bar. BUTTONS is the room the app's buttons take
 // at the right end of it, with nothing beside the chat and with a pane there. RAIL is how wide the app's own right column is:
 // with that open, the buttons sit above it. BEFORE is what stands before the title when the session list is shut. LETTER is a
-// letter as the app counts them, BOX how wide the message box gets, and GUTTER the least it leaves free on both sides together.
+// letter as the app counted them when this was made (the hub checks it), BOX how wide the message box gets, and GUTTER the least it leaves free on both sides together.
 // LIST is how wide the session list is until somebody drags it, and THINNEST the least a pane on the right can be. STRIP is how
 // long the strip in the picture under the pond is (see still.ts).
 const BAR = 40
@@ -246,11 +247,11 @@ const isCalm = (m: number): boolean => m < 3.5
 // Row 1: 0 session list, where the chat ends, box left, box right   1 box top, told nothing yet or laid out (1 or 2), everything new, clouds blown
 //        2 day, hush, rise, last stirred   3 traveler, next act, last act, the one before
 //        4 order, who, who follows, was busy   5 caller, calm until, visitor, sated until
-//        6 circle: until, x, y, r   7 who circles, both, next circle, side   8 moon x, y, last hit
+//        6 circle: until, x, y, r   7 who circles, both, next circle, side   8 moon x, y, last hit, how wide a letter is
 //        9 pointer x, y, speed, heading   10 where it stopped, since, when it came   11 turning, when that last changed, last moved, whirled
 //        12 a press this frame: x, y, on what (1 water, 2 the moon, 3 a pad, 4 a visitor), pad   13 a fright: x, y, when, now
 //        14 next press, the panels moved, sent to look, the moon circled
-//        15 the chat as last told, -, what stood beside the chat when it last lay still, the list when it is open. In points
+//        15 the chat and the box's letters as last told, what stood beside the chat when it last lay still, the list when it is open. In points
 // Row 2: 0 to 3 presses: x, y, when, and how they touch the water (see drops)   4 to 7 their crumbs: whose, eaten
 //        8 the hand's stroke this frame, from and to   9 how hard it presses, how churned the water is, how far panels moved, and how churned it was
 //        10 the low wave: since when, where its middle is, how long, how far its ends trail
@@ -289,12 +290,20 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const isKnown = composer.z - composer.x > 0.001
   // A told number closes in on its new value over a second or so, by the same share of what is left each time, so one step
   // already says where it is going.
-  const chat = had < 0.5 ? told.chat : clamp(round(k0.x + (told.chat - k0.x) / (1 - exp(-max(dt, 0.001) / 0.3))), 0, 1023)
+  const goalOf = (now: number, was: number): number => (had < 0.5 ? now : clamp(round(was + (now - was) / (1 - exp(-max(dt, 0.001) / 0.3))), 0, 1023))
+  const chat = goalOf(told.chat, k0.x)
+  const letters = goalOf(told.letters, k0.y)
   const isSized = chat > 20
-  const paneTold = (chat + 0.5) * LETTER
   // Without the strip the message box has to do, whose width is known. In a smaller window a point is a point.
   const isBig = size.x * size.y > 1420000
-  const screen = abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isKnown && isSized ? min(BOX, paneTold - GUTTER) / (composer.z - composer.x) : size.x
+  const learned = had < 0.5 ? LETTER : hub.at(vec2(8, 1)).w
+  const paneThen = (chat + 0.5) * learned
+  const screen = abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isKnown && isSized ? min(BOX, paneThen - GUTTER) / (composer.z - composer.x) : size.x
+  // The app may draw its letters wider one day. The box says how wide they are: its width is known, and how many fit in it. That
+  // is a coarser measure than the one taken by hand, so it only counts where the two are well apart.
+  const byLetters = isKnown && letters > 40 ? ((composer.z - composer.x) * screen) / (letters + 0.5) : 0
+  const letter = byLetters < 4 || byLetters > 16 ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
+  const paneTold = (chat + 0.5) * letter
   const unit = clamp(size.x / max(screen, 1), 0.2, 1) / CELL
   // Never wider than the window, which it can seem to be while that is made smaller.
   const pane = min(paneTold, screen)
@@ -699,7 +708,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
       const goX = moonX - moon.x
       const goY = moonY - moon.y
       const ease = (d: number): number => (abs(d) > 0.5 ? clamp(d * 3 * tick, -90 * tick, 90 * tick) + clamp(d, -4 * tick, 4 * tick) : d)
-      return vec4(anew || isLaid ? moonX : moon.x + ease(goX), anew || isLaid ? moonY : moon.y + ease(goY), anew ? -9 : same(on, 2) || (same(v0.x, DRAGON) && t - v0.y > 1 && moon.z < v0.y + 1) ? t : moon.z, 0)
+      return vec4(anew || isLaid ? moonX : moon.x + ease(goX), anew || isLaid ? moonY : moon.y + ease(goY), anew ? -9 : same(on, 2) || (same(v0.x, DRAGON) && t - v0.y > 1 && moon.z < v0.y + 1) ? t : moon.z, letter)
     }
     if (c < 9.5) return vec4(hx, hy, speed, heading)
     if (c < 10.5) return vec4(stopX, stopY, stopAt, came)
@@ -707,7 +716,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     if (c < 12.5) return vec4(tx, ty, on, pad)
     if (c < 13.5) return scares ? vec4(hx, hy, t, 1) : vec4(f0.x, f0.y, anew ? -9 : f0.z, 0)
     if (c < 14.5) return vec4(anew ? 0 : mod(m0.x + (on > 0.5 ? 1 : 0), 4), hasShifted ? 1 : 0, sent, spins ? 1 : 0)
-    return vec4(told.chat, 0, settled, usual)
+    return vec4(told.chat, told.letters, settled, usual)
   }
 
   // ---- presses, crumbs and the hand ----

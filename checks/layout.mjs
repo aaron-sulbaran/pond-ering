@@ -3,9 +3,10 @@
 // where the box is, or stop saying it. Panels come and go in many orders. Only the layout runs, so this is quick.
 import { S, P, col } from './kit.mjs'
 S.G.always = new Set([P.hub]); S.G.strict = false; S.G.eased = true; S.G.capped = true
-const LETTER = 7.826, dt = 1 / 30, [part = 0, parts = 1] = process.argv.slice(2).map(Number)
+let LETTER = 7.826 // how wide the app's letters are. One day that may change
+const dt = 1 / 30, [part = 0, parts = 1] = process.argv.slice(2).map(Number)
 let W = 1710, H = 1070, ran = 0, frames = 0; const wrong = [], cells = () => S.shrink(W, H) / 4
-const wide = (list, right) => Math.floor((W - list - right) / LETTER)
+const wide = (list, right) => Math.floor((W - list - right) / LETTER), across = (list, right) => Math.floor(Math.min(769, W - list - right - 64) / LETTER)
 const boxOf = (list, right) => { const p = W - list - right, b = Math.min(769, p - 64), m = list + p / 2; return { boxL: m - b / 2, boxR: m + b / 2, list, end: W - right } }
 const hub = () => { const a = col(P.hub, 0, 0), b = col(P.hub, 1, 0), k = cells(); return { boxL: a[2] / k, boxR: a[3] / k, list: b[1] / k, end: b[2] / k, shown: col(P.hub, 9, 0)[3] } }
 const goal = {}, now = { list: 0, right: 0, isTold: false, box: null }
@@ -20,13 +21,13 @@ const frame = truth => {
 const run = (secs, truth) => { for (let i = 0; i < Math.round(secs * 30); i++) frame(truth) }
 const say = (what, truth) => { ran++; const h = hub(), o = off(h, truth); if (isBad) wrong.push(`${what}: seen in the wrong place`); if (o.length) wrong.push(`${what}: ` + o.map(k => `${k} ${h[k].toFixed(0)} not ${truth[k].toFixed(0)}`).join(', ')); else if (h.shown < 0.95) wrong.push(`${what}: still hidden`); isBad = false; astray = 0 }
 const start = (what, list, right, { box = true, late = 0, boxLate = 0, quiet = false } = {}) => {
-  S.restart(); faded = 0; for (const k in goal) delete goal[k]; S.G.values = { date: 357, title: 288 }; const truth = boxOf(list, right); now.box = box && !boxLate ? truth : null; if (!late) { goal.chat = wide(list, right); S.G.values.chat = goal.chat } else S.G.values.chat = 0
-  isBad = false; astray = 0; if (late) { if (quiet) now.box = null; run(late, truth); if (quiet) { isBad = false; astray = 0; if (box) now.box = truth } goal.chat = wide(list, right) } if (boxLate) { run(boxLate, truth); if (box) now.box = truth } run(2.4, truth); say(what, truth)
+  S.restart(); faded = 0; for (const k in goal) delete goal[k]; S.G.values = { date: 357, title: 288 }; const truth = boxOf(list, right); now.box = box && !boxLate ? truth : null; if (!late) { goal.chat = wide(list, right); goal.letters = across(list, right); S.G.values.chat = goal.chat; S.G.values.letters = goal.letters } else S.G.values.chat = 0
+  isBad = false; astray = 0; if (late) { if (quiet) now.box = null; run(late, truth); goal.letters = across(list, right); if (quiet) { isBad = false; astray = 0; if (box) now.box = truth } goal.chat = wide(list, right) } if (boxLate) { run(boxLate, truth); if (box) now.box = truth } run(2.4, truth); say(what, truth)
 }
 // From one layout to the next: the box first, then its width in a few steps, as a sliding panel is told of.
 const then = (what, list, right, { box = true, steps = 1, wait = 0.2 } = {}) => {
   const was = goal.chat, to = wide(list, right), truth = boxOf(list, right), old = now.box; for (let n = 1; n <= steps; n++) { const u = n / steps; now.box = !box ? null : old ? Object.fromEntries(Object.keys(truth).map(k => [k, old[k] + (truth[k] - old[k]) * u])) : truth; run(wait, truth); goal.chat = Math.round(was + (to - was) * u); if (n < steps) run(0.1, truth) }
-  run(2.6, truth); say(what, truth)
+  goal.letters = across(list, right); run(2.6, truth); say(what, truth)
 }
 const jobs = []
 for (const [w, h] of [[1710, 1070], [1512, 945], [2560, 1400], [1280, 800], [1920, 1080]]) for (const mode of ['box', 'no box', 'comes and goes']) jobs.push(() => {
@@ -45,6 +46,8 @@ for (const box of [true, false]) for (const [a, b] of [[[250, 0], [250, 321]], [
 jobs.push(() => { W = 1710; H = 1070; for (const box of [true, false]) { start('opens', 250, 0, { box }); const truth = boxOf(250, 0); now.box = null; goal.chat = 0; run(4, truth); say('the chat has no width for a while', truth) } })
 jobs.push(() => { W = 1710; H = 1070; for (const wait of [0.2, 0.5, 0.8]) { start('opens', 250, 0); then(`a pane of 500 opens, its width ${wait}s after the box`, 250, 500, { wait }); then('and closes', 250, 0, { wait }) } })
 jobs.push(() => { W = 1710; H = 1070; for (const late of [3, 4]) { start(`told after ${late}s`, 250, 0, { late, quiet: true }) } })
+// The app's letters get wider or narrower one day. Once the box has been seen, the pond knows, with or without it.
+for (const letter of [7.2, 8.4, 9.1]) jobs.push(() => { LETTER = letter; W = 1710; H = 1070; const on = `letters ${letter} wide: `; start(on + 'opens', 250, 0); then(on + 'the column opens', 250, 321); then(on + 'the list shuts', 0, 321); then(on + 'both shut', 0, 0); then(on + 'both open, no box', 250, 321, { box: false }); then(on + 'the column shuts, no box', 250, 0, { box: false }); then(on + 'a pane opens', 250, 669); LETTER = 7.826 })
 // Without the strip, the box has to do.
 jobs.push(() => { for (const [w, h] of [[1710, 1070], [2560, 1400]]) { W = w; H = h; S.G.strip = false; start(`${w}, no strip`, 250, 321); then(`${w}, no strip, the column shuts`, 250, 0); S.G.strip = true } })
 // A tile in a split view, and a window that changes size.

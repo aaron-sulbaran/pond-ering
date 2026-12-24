@@ -1,0 +1,33 @@
+/* A copy of the Claude Code window, measured from the real one, for pictures with made-up content. */
+:root { --ground: #161a39; --word: #e4e7f2; --soft: #c6cce4; --faint: #a6aed0; --list: #1b2040; --side: #1b2040; --sel: #333963; --bub: #2a3164; --box: #1d2247; --edge: #5b6291; --hair: #31376299; --send: #c6623f; --line: #353c66; --good: #6fc48f; --off: #4a5182 }
+.day { --ground: #c4d9e4; --word: #0f1e32; --soft: #22354c; --faint: #33485f; --list: #cadee7; --side: #d1e2ea; --sel: #b8cad5; --bub: #a7c6d9; --box: #deeaf0; --edge: #a0acb7; --hair: #9fb3c0aa; --line: #9cc0d4; --good: #1f7a4a; --off: #a3b4bf }
+* { box-sizing: border-box; margin: 0 }
+body { background: transparent; font: 15px/21px 'Albert Sans', sans-serif; -webkit-font-smoothing: antialiased }
+#set { position: relative; overflow: hidden; color: var(--word); background: var(--ground) }
+canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated }
+svg.i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
+.win { position: absolute; inset: 0; overflow: hidden }
+.list { position: absolute; left: 0; top: 0; bottom: 0; width: 250px; background: var(--list); border-right: 1px solid var(--hair) }
+.list .rows { position: absolute; top: 44px; left: 0; right: 0; bottom: 45px; overflow: hidden; padding: 14px 8px }
+.list h6 { font: 500 13px/20px 'Albert Sans'; color: var(--faint); display: flex; align-items: center; gap: 5px; padding: 0 10px; margin: 18px 0 7px } .list h6:first-child { margin-top: 0 } .list h6 svg { width: 12px; height: 12px }
+.list p { height: 34px; padding: 6px 10px; border-radius: 8px; white-space: nowrap; font-size: 14.5px; display: flex; justify-content: space-between; align-items: center }
+.list p.on { background: var(--sel) } .list p b { width: 6px; height: 6px; border-radius: 9px; background: var(--faint); flex: none } .list p b.new { background: #4d8fd0 } .list p b.ask { background: #e9b04a }
+.list .me0 { position: absolute; left: 0; right: 0; bottom: 0; height: 45px; border-top: 1px solid var(--hair); display: flex; align-items: center; gap: 9px; padding: 0 16px; font-size: 14.5px } .list .me0 i { width: 20px; height: 20px; border-radius: 99px; background: #3f8b6e; color: #fff; font: 600 11px/20px 'Albert Sans'; text-align: center } .list .me0 svg { margin-left: auto; width: 14px }
+.lights { position: absolute; left: 18px; top: 16px; display: flex; gap: 11px } .lights i { width: 12px; height: 12px; border-radius: 9px }
+.tools { position: absolute; left: 90px; top: 8px; display: flex; align-items: center; gap: 11px; height: 28px } .tools .faint { opacity: .45 } .tools .pair { display: flex; margin-left: 4px; border-radius: 8px; background: var(--sel) } .tools .pair span { width: 35px; height: 28px; display: grid; place-items: center; border-radius: 8px } .tools .pair .on { background: var(--box); box-shadow: 0 0 0 1px var(--hair) }
+.bar { position: absolute; top: 0; right: 0; height: 44px; border-bottom: 1px solid var(--hair); backdrop-filter: blur(16px); background: color-mix(in srgb, var(--ground) 45%, transparent); display: flex; align-items: center; padding: 0 16px 0 18px; font: 500 14.5px/20px 'Albert Sans' }
+.bar .dots { margin-left: 11px; letter-spacing: 1.5px; font-weight: 700 } .bar .btns { margin-left: auto; display: flex; gap: 17px; align-items: center } .bar .btns .on { background: var(--sel); border-radius: 7px; padding: 5px 6px; margin: -5px -6px; display: grid }
+.side { position: absolute; top: 44px; right: 0; bottom: 0; width: 321px; background: var(--side); border-left: 1px solid var(--hair); padding: 13px 18px; font-size: 14.5px }
+.side h5 { font: 500 14px/32px 'Albert Sans'; color: var(--soft) } .side p { display: flex; align-items: center; gap: 13px; height: 32px } .side p em { margin-left: auto; font-style: normal; color: var(--soft) } .side hr { border: 0; border-top: 1px solid var(--hair); margin: 9px 0 8px } .side .plus { color: var(--good) }
+.side .sw { width: 29px; height: 16px; border-radius: 9px; background: var(--off); position: relative } .side .sw::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 9px; background: var(--box) }
+.veil { position: absolute; top: 44px; bottom: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ground) 55%, transparent) 46px calc(100% - 46px), transparent) }
+.chat { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; overflow: hidden; padding-bottom: 20px }
+.chat p { max-width: 100% } .chat .run { color: var(--soft); display: flex; align-items: center; gap: 7px } .chat .run svg { width: 13px; height: 13px } .chat .live::before { content: ''; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; background: var(--send) }
+.chat .mine { position: relative; align-self: flex-end; max-width: 78%; padding: 11px 18px 11px 40px; margin: 8px 0 6px } .chat .mine canvas { z-index: 0 } .chat .mine span { position: relative }
+.box { position: absolute; background: var(--box); border: 1.5px solid var(--edge); border-radius: 13px; padding: 12px 15px } .box .say { min-height: 21px; color: var(--faint) } .box .say.typed { color: var(--word) } .box .say u { display: inline-block; width: 1.5px; height: 17px; margin: 0 0 -3px 1px; background: var(--word) }
+.box .row { position: absolute; left: 13px; right: 8px; bottom: 7px; height: 28px; display: flex; align-items: center } .box .row svg:nth-child(2) { margin-left: auto; margin-right: 14px } .box .row b { width: 28px; height: 28px; border-radius: 8px; background: var(--send); color: #fff; display: grid; place-items: center }
+.foot { position: absolute; bottom: 9px; height: 22px; display: flex; align-items: center; gap: 18px; font-size: 14px } .foot span { display: flex; align-items: center; gap: 6px } .foot svg { width: 15px; height: 15px } .foot em { font-style: normal; color: var(--soft) } .foot .r { margin-left: auto; gap: 8px }
+.cursor { position: absolute; width: 26px; height: 26px; filter: drop-shadow(0 1px 1.5px #0007) }
+/* The app's own look, for a folder that is left alone. */
+.plain { --ground: #262624; --list: #1f1e1d; --box: #30302e; --edge: #4a4a47; --bub: #141413; --hair: #3a3a37; --word: #f5f4ef; --faint: #8f8d86; --sel: #34332f } .day .plain { --ground: #faf9f5; --list: #f0eee6; --box: #fff; --edge: #d3d0c5; --bub: #e8e5da; --hair: #dedbd0; --word: #1f1e1d; --faint: #8f8d86; --sel: #e3e0d5 }
+.plain .chat .mine { background: var(--bub); border-radius: 12px }

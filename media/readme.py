@@ -1,0 +1,226 @@
+# Writes the two READMEs: python3 media/readme.py. The words are here once. The one on the repository's page shows every picture,
+# by day or by night as the reader's own theme is, and stands still for people who asked for less motion. The one in the mod's
+# folder, which the plugin directory shows, has the few pictures that travel with the mod.
+LINE = 'claude plugin install pond-ering --marketplace aaron-sulbaran/pond-ering'
+
+def picture(name, alt, moves=False, width='100%'): # inside something else
+    s = '<picture>\n'
+    if moves:
+        s += f'  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="media/{name}-night-still.png">\n  <source media="(prefers-reduced-motion: reduce)" srcset="media/{name}-day-still.png">\n'
+    end = 'webp' if moves else 'png'
+    return s + f'  <source media="(prefers-color-scheme: dark)" srcset="media/{name}-night.{end}">\n  <img src="media/{name}-day.{end}" width="{width}" alt="{alt}">\n</picture>'
+
+show_wide = lambda name, alt, moves=False: '<p align="center">\n' + picture(name, alt, moves) + '\n</p>' # by itself: without the paragraph it sits right on the words below
+button = lambda name, to, alt: f'<a href="#{to}">\n{picture(name, alt, width="205")}\n</a>'
+swim = lambda way: show_wide(f'swim-{way}', '', True)
+
+TRY = [('feed', 'Feed them', 'Click open water to drop a crumb, and the nearest koi comes for it. Rest your cursor on the water and one comes to look at you.', 'The cursor clicks the water. A ripple spreads and a red and white koi comes for the crumb.'),
+       ('wait', 'Look away', 'Let Claude work. When it is your turn again, a koi swims up to the message box and waits there.', 'Claude finishes, and a white koi with a red spot swims up beside the message box.'),
+       ('visit', 'Leave it open', 'One koi travels at a time and the others rest. Every few minutes something drops by.', 'A rubber duck floats down between the lily pads beside the chat.')]
+
+FACTS = '''- **That you typed something.** It doesn't read what you typed.
+- **When a turn starts and ends**, and when Claude is waiting for you.
+- **How wide the chat is**, so that the water stops where your words begin.
+- **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words.
+- **The session's folder**, for the one setting, and whether the desktop app started it.'''
+
+CREDITS = '''Made by [Aaron Sulbaran](https://github.com/aaron-sulbaran) with Claude. The koi are drawn after real varieties, among them kohaku, sanke, asagi and chagoi. The rabbit in the full moon is an old story across East Asia.
+
+`hooks/make-colors.js` and its types come from Claude Code's own guide to making mods and are used as that guide says. The rest is under the [MIT license](LICENSE). If you like koi, Anthropic's `theme-examples` plugin has a Koi Pond as well, with sound.
+
+This is an unofficial project. Anthropic didn't make it and doesn't endorse it. The app in the pictures is a copy with made-up sessions in it. Its icons are from [Lucide](https://lucide.dev), and its letters are Albert Sans and DotGothic16.'''
+
+root = f'''{show_wide('opener', 'Pond-ering. A koi pond behind your chat in the Claude Code desktop app. The pond slips under calm water while the title reads Pondering, then comes back.', True)}
+
+<p align="center">
+{button('go-try', 'try-it', 'Try it')}
+{button('go-install', 'install', 'Install')}
+{button('go-how', 'how-it-behaves', 'How it behaves')}
+{button('go-see', 'what-it-can-see', 'What it can see')}
+</p>
+
+A pixel-art koi pond that lives behind your chat, for while Claude is pondering. Your words stay on calm, flat water, and the pond moves in the space beside them.
+
+{show_wide('hero', 'The Claude Code desktop app with koi and lily pads in the water on both sides of the chat.', True)}
+
+## Try it
+
+<table>
+<tr>
+{chr(10).join(f'<th width="33%">{t}</th>' for _, t, _, _ in TRY)}
+</tr>
+<tr>
+{chr(10).join(f'<td>{picture(n, alt, True)}</td>' for n, _, _, alt in TRY)}
+</tr>
+<tr>
+{chr(10).join(f'<td valign="top">{w}</td>' for _, _, w, _ in TRY)}
+</tr>
+</table>
+
+{swim('right')}
+
+## Install
+
+Run this once in a terminal, then start a new session in the desktop app.
+
+```
+{LINE}
+```
+
+You can also add it inside the app. Press **+** beside the message box, choose **Plugins**, then **Add marketplace**, and enter `aaron-sulbaran/pond-ering`. The names of those buttons can differ a little between versions.
+
+It shows in the desktop app's Code tab. Your terminal stays as it is.
+
+<details>
+<summary>Take it out again</summary>
+
+```
+claude plugin uninstall pond-ering@pond-ering
+```
+
+</details>
+
+## How it behaves
+
+### It makes room
+
+Open the session list or a panel, and the pond slips under calm water, waits until everything lies still, and comes back up where there's space.
+
+{show_wide('panels', 'The side panel opens, then the session list. Each time the pond fades, and comes back fitted to the space that is left.', True)}
+
+### It has a day and a night
+
+It follows the app's light and dark mode.
+
+<p align="center">
+<img src="media/daynight.png" width="100%" alt="The same window, its left half at night and its right half by day.">
+</p>
+
+At night the moon on the water has the shape of the real one.
+
+{show_wide('moons', 'The moon in the water in eight shapes, from new to full to old. The full one has a rabbit on it.')}
+
+### Somebody may drop by
+
+What comes depends on the hour and the time of year.
+
+{show_wide('visitors', 'Twelve close-ups: a frog, a turtle, a dragonfly, a moth, a shooting star, rain, snow, cherry petals, maple leaves, a golden koi, a rubber duck, and one more if you can call it.', True)}
+
+### It stays out of the way
+
+The koi settle down while you type. When your computer is busy, a few of them leave and come back later. If you've asked your system for less motion, nothing moves at all.
+
+{show_wide('room', 'Three small windows: six koi when there is room to spare, three on a busy computer, and calm water with less motion or while loading.')}
+
+### Some projects can stay as they are
+
+The mod has one setting, "Folders to leave alone". Write folder names with commas between them. A name also covers folders that begin with it.
+
+{show_wide('folders', 'With shop in the setting, sessions in shop and shop-worktrees keep the look of the app, and recipes and notes have the pond.')}
+
+{swim('left')}
+
+## What it can see
+
+It runs on your computer, keeps nothing and sends nothing anywhere. This is all it looks at.
+
+{show_wide('see', 'A drawing of the window with five notes: how long the title is, when a turn starts and ends, which folder, that you are typing but never what, and how wide the chat is.')}
+
+<details>
+<summary>The same in words</summary>
+
+{FACTS}
+
+</details>
+
+## If something looks wrong
+
+Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. A session has one theme at a time, so if another theme is set after this one, that one shows.
+
+## How it's made
+
+{show_wide('layers', 'Five pictures of one corner of the pond: the water, the pads, the koi, the calm water for words, and all of it together.')}
+
+The whole pond is one file, `plugin/hooks/pond.ts`, in the app's shader language.
+
+<details>
+<summary>Working on it</summary>
+
+- `plugin/` is the mod. `demo/` is a page where you can try the pond, drawn on a canvas.
+- `media/stage/` is the film set for the pictures here, and `media/film.mjs` films it. `media/readme.py` writes this page.
+- `checks/` runs the pond without the app: a stand-in for the shader language plays it the way the app does. They need Node 24 and nothing else.
+
+| Check | What it asks |
+| --- | --- |
+| `layout.mjs` | Is the pond where the app is, and never seen anywhere else? Run it after any change to where things lie. |
+| `glide.mjs`, `crowd.mjs`, `crowdswim.mjs` | Do panels, pads and koi come and go as they should? |
+| `act.mjs 1` to `act.mjs 10` | Does it answer clicks, typing and waiting? |
+| `soak.mjs <seed> <seconds>` | Does it survive rough handling, with every number checked? |
+| `flash.mjs dark stir` | Does it flicker? |
+| `shot.mjs rail dark` | A picture of it. |
+
+```
+claude plugin validate plugin
+claude plugin test plugin
+```
+
+</details>
+
+## Credits
+
+{CREDITS.replace('`hooks/', '`plugin/hooks/')}
+
+{show_wide('closing', 'Happy pondering. Koi swim on both sides of the words.', True)}
+'''
+open('README.md', 'w').write(root)
+
+show = lambda name, alt: f'![{alt}](media/{name})'
+mod = f'''# Pond-ering
+
+{show('opener-night.webp', 'Pond-ering. A koi pond behind your chat in the Claude Code desktop app')}
+
+A pixel-art koi pond that lives behind your chat in the Claude Code desktop app, for while Claude is pondering. Your words stay on calm, flat water, and the pond moves in the space beside them.
+
+{show('daynight.png', 'The app with koi and lily pads on both sides of the chat, half at night and half by day')}
+
+## Three things to try
+
+{chr(10).join(f'{i + 1}. **{t}.** {w}' for i, (_, t, w, _) in enumerate(TRY))}
+
+There's one visitor that only comes if you work out how to call it.
+
+## Install
+
+```
+{LINE}
+```
+
+Then start a new session in the desktop app. It shows in the Code tab. Your terminal stays as it is.
+
+## Good to know
+
+- It has a day and a night, for the app's light and dark mode. At night the moon on the water has the shape of the real one.
+- When you open a panel, the pond slips under calm water and comes back where there's space.
+- The koi settle down while you type. When your computer is busy, a few of them leave and come back later.
+- If you've asked your system for less motion, you get calm water and nothing moves. You get the same while a session opens, or if the app decides that the pond is too much for your computer.
+- A session has one theme at a time. If another theme is set after this one, that one shows.
+- The one setting, "Folders to leave alone", keeps the app's own look in the folders you name, with commas between them. A name also covers folders that begin with it.
+
+## What it can see
+
+It runs on your computer, keeps nothing and sends nothing anywhere. This is all it looks at:
+
+{show('see-day.png', 'A drawing of the window that shows the five things the mod looks at')}
+
+{FACTS}
+
+## If something looks wrong
+
+Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it.
+
+## Credits
+
+{CREDITS}
+'''
+open('plugin/README.md', 'w').write(mod)
+print(root.count('<picture>'), 'pictures on the page,', mod.count('!['), 'with the mod')

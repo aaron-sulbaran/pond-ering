@@ -64,7 +64,7 @@ export const KINDS = ['kohaku', 'hariwake', 'tancho', 'sanke', 'asagi', 'chagoi'
 export class Pond {
   /**
    * Sizes are in points. layout.column is the message box { left, right, top }, and with a bottom the calm water ends there. layout.today is the pond's own Today panel
-   * { left, bottom of its last task }, which the pond shows through. layout.open is where the other panels end, if known.
+   * { left, bottom of its last task }, which the pond shows through. layout.open is where the other panels end, if known, and layout.buttons how much room the app's buttons take at the top right.
    * depth is how flat the water goes under the words, 0 to 1. date sets the season, the moon and the day's own arrangement.
    */
   constructor({ width, height, layout, mode = 'dark', cell = 4, count, pace = 1, date = new Date(), seed, depth = 0.96, moments = true, side }) {
@@ -96,7 +96,7 @@ export class Pond {
     this.director = new Director(this, moments)
   }
 
-  setLayout({ column, open, today, title, pads }) {
+  setLayout({ column, open, today, title, pads, buttons = 0 }) {
     const c = this.cell, u = this.u, { W, H } = this
     this.ownPads = pads
     if (!column) { // a pond with no words in it, such as a banner
@@ -139,6 +139,7 @@ export class Pond {
     const end = title === 0 ? Infinity : title ? title / c : this.open.l + 40 * u, isPond = end < r - LANE * u
     this.flats = [{ l, r, t: isPond ? 11 * u : -H, b: column.bottom ? column.bottom / c : 2 * H }, { l: -W, r: !isPond ? l + u : Math.abs(end - l) < LANE * u ? l + LANE * u : end, t: -H, b: 11 * u }]
     this.strip = isPond ? { l: Math.max(this.flats[1].r, l), r } : null
+    if (buttons) this.flats.push({ l: this.open.r - buttons / c, r: 2 * W, t: -H, b: 11 * u }) // the app's own, at the right end of the title bar
     if (today) this.flats.push(this.shore = { l: isLane ? this.today.l : this.col.r, r: 2 * W, t: -H, b: this.shore && was ? this.shore.b : this.today.b }); else this.shore = null
     const zone = this.zones.find(z => z.side === 1)
     if (zone) {

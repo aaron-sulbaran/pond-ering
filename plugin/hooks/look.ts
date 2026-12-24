@@ -60,6 +60,9 @@ export const STYLE: ThemeStyle = {
   UserMessage: {
     color: 'text-user-message',
     backgroundColor: 'bg-user-message',
+    // As much room below the words as above them. Left alone, the app keeps them clear of the whole lower corner.
+    paddingTop: 11,
+    paddingBottom: 11,
     paddingLeft: 40,
     paddingRight: 18,
     fill: {

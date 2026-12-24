@@ -21,6 +21,7 @@ let isAway = false
 let isRunning = false
 let widths = 0 // how often the chat's width changed since somebody last did something
 let chat = 0 // how many letters wide the chat is, with the room beside the message box, or 0 while the app has not said
+let letters = 0 // how many letters fit in the message box, or 0 while the app has not said
 let moon = 0.5
 let date = 1
 let quiet: Timer | undefined
@@ -126,6 +127,7 @@ export const register: Register = (on, options) => {
           person: isTyping ? 1 : isAway ? -1 : 0,
           waiting: hasEnded || isAsked ? 1 : 0,
           chat,
+          letters,
           moon,
           date,
           title,
@@ -143,6 +145,7 @@ export const register: Register = (on, options) => {
     if (e.surface === 'desktop' && e.props.floatColumns !== chat && widths < MOST_WIDTHS) {
       widths += 1
       chat = e.props.floatColumns
+      letters = e.viewport?.columns ?? 0
       redraw($)
     }
 
