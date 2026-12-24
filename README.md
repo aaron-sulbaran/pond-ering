@@ -8,30 +8,22 @@
 </p>
 
 <p align="center">
-<a href="#try-it">
-<picture>
+<a href="#try-it"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/go-try-night.png">
-  <img src="media/go-try-day.png" width="205" alt="Try it">
-</picture>
-</a>
-<a href="#install">
-<picture>
+  <img src="media/go-try-day.png" width="161" alt="Try it">
+</picture></a>
+<a href="#install"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/go-install-night.png">
-  <img src="media/go-install-day.png" width="205" alt="Install">
-</picture>
-</a>
-<a href="#how-it-behaves">
-<picture>
+  <img src="media/go-install-day.png" width="161" alt="Install">
+</picture></a>
+<a href="#how-it-behaves"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/go-how-night.png">
-  <img src="media/go-how-day.png" width="205" alt="How it behaves">
-</picture>
-</a>
-<a href="#what-it-can-see">
-<picture>
+  <img src="media/go-how-day.png" width="161" alt="How it behaves">
+</picture></a>
+<a href="#what-it-can-see"><picture>
   <source media="(prefers-color-scheme: dark)" srcset="media/go-see-night.png">
-  <img src="media/go-see-day.png" width="205" alt="What it can see">
-</picture>
-</a>
+  <img src="media/go-see-day.png" width="161" alt="What it can see">
+</picture></a>
 </p>
 
 A pixel-art koi pond that lives behind your chat, for while Claude is pondering. Your words stay on calm, flat water, and the pond moves in the space beside them.
