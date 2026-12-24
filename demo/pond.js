@@ -26,7 +26,7 @@ const CASTS = SLOTS.map(n => n !== 'whisker' && n !== 'whiskerRoot' && n !== 'fi
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 export const bayer = (x, y) => (BAYER[(x & 3) + ((y & 3) << 2)] + 0.5) / 16
 
-// Moon pond's colors, night and day, each picked by hand. `veil` is the flat deep water under the words.
+// The pond's colors, night and day, each picked by hand. `veil` is the flat deep water under the words.
 export const PALETTE = {
   dark: { water: ['#181d42', '#1d234c', '#252c5b', '#2f386c', '#46528c'], shade: '#121531', sky: '#aeb9e2', skyDim: '#8490c6', ripple: '#4a5796', veil: '#161a39', rim: '#353c66',
     white: '#e6e9f4', whiteShade: '#aab3d6', whiteLight: '#f6f8fd', fin: '#a3add3', finTip: '#7f8ab9', red: '#d9482f', redShade: '#9c3048', redLight: '#ea6b4a', ink: '#171931', inkShade: '#101226', inkLight: '#2c3160', gold: '#d9a441', goldShade: '#a0703a', goldLight: '#edc468',

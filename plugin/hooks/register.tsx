@@ -1,4 +1,4 @@
-// Moon pond: a pixel koi pond behind the conversation. This module says what the session is doing, and pond.ts draws it.
+// Pond-ering: a pixel koi pond behind the conversation. This module says what the session is doing, and pond.ts draws it.
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { LOOK, SCENE, STYLE, unpainted } from './look'

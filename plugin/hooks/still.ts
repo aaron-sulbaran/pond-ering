@@ -7,4 +7,4 @@
 const WATER = 'light-dark(#c4d9e4, #161a39)'
 const STRIP = 'width="800" height="8" fill="light-dark(#c4d9da, #161a43)"'
 
-export const STILL = `<svg xmlns="http://www.w3.org/2000/svg"><title>Moon pond</title><rect width="100%" height="100%" fill="${WATER}"/><rect ${STRIP}/><rect y="100%" transform="translate(0 -8)" ${STRIP}/></svg>`
+export const STILL = `<svg xmlns="http://www.w3.org/2000/svg"><title>Pond-ering</title><rect width="100%" height="100%" fill="${WATER}"/><rect ${STRIP}/><rect y="100%" transform="translate(0 -8)" ${STRIP}/></svg>`

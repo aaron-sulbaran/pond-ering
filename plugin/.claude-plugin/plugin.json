@@ -1,14 +1,14 @@
 {
-  "name": "moonpond",
-  "displayName": "Moon Pond",
+  "name": "pond-ering",
+  "displayName": "Pond-ering",
   "version": "1.0.0",
-  "description": "A pixel-art koi pond behind your chat in the desktop app. It stays out of the way of your words, has a day and a night for light and dark mode, and a koi comes to the message box when Claude is waiting for you.",
+  "description": "A pixel-art koi pond behind your chat in the desktop app, for while Claude is pondering. It stays out of the way of your words, has a day and a night for light and dark mode, and a koi comes to the message box when Claude is waiting for you.",
   "author": {
     "name": "Aaron Sulbaran",
     "url": "https://github.com/aaron-sulbaran"
   },
-  "homepage": "https://github.com/aaron-sulbaran/moonpond",
-  "repository": "https://github.com/aaron-sulbaran/moonpond",
+  "homepage": "https://github.com/aaron-sulbaran/pond-ering",
+  "repository": "https://github.com/aaron-sulbaran/pond-ering",
   "license": "MIT",
   "keywords": [
     "theme",

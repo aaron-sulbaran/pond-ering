@@ -6,11 +6,11 @@ import { isWanted } from './where'
 
 const NOW = new Date(2026, 11, 24, 9).getTime()
 const BACKDROP = {
-  plugin: 'moonpond',
+  plugin: 'pond-ering',
   surface: 'desktop',
   component: 'Backdrop',
   requestId: 'backdrop',
-  props: { scene: 'moonpond', plugin: 'moonpond', glass: { blur: 0, opacity: 0.5 } },
+  props: { scene: 'pond-ering', plugin: 'pond-ering', glass: { blur: 0, opacity: 0.5 } },
 } as const
 const EDIT = { origin: { kind: 'composer' }, text: '', cursor: 0, start: 0, end: 0, inputText: 'a' } as const
 const TURN = { answer: '', durationMs: 1, isAborted: false, reason: 'answer', turnId: 't1' } as const
@@ -115,7 +115,7 @@ test('chat: as wide as the app last said, and never a phone', async ($, on) => {
   expect((await told()).chat).toBe(0)
   const beside = (surface: 'desktop' | 'terminal', floatColumns: number) =>
     $.ui.mount({
-      plugin: 'moonpond',
+      plugin: 'pond-ering',
       surface,
       component: 'BesidePrompt',
       requestId: 'beside',

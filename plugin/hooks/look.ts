@@ -3,12 +3,12 @@ import type { ThemeColors, ThemeSetArgs, ThemeStyle } from 'claude-code'
 
 import { makeColors } from './make-colors.js'
 
-export const SCENE = 'moonpond'
+export const SCENE = 'pond-ering'
 
 // The page is the pond's own deep water, so the words' ground and the panels are one color. Every surface sits a step from
 // it: by night #161a39 up to #242a54, by day #c4d9e4 up to #deeaf0. The main text is 11 to 1 or better on all of them.
 const { theme, problems } = makeColors({
-  label: 'Moon pond',
+  label: 'Pond-ering',
   // Water, a koi's red, a lily pad, a golden koi, and dusk.
   roles: { accent: '#3f7fae', danger: '#d9482f', success: '#3f8b6e', warning: '#c98a2b', pro: '#7a74c4' },
   light: {

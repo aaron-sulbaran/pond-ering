@@ -1,4 +1,4 @@
-// Moon Pond, the whole of it, in the app's shader language.
+// Pond-ering, the whole of it, in the app's shader language.
 //
 // Units: art pixels ("cells", 4 points square). x runs right and y runs DOWN from the top of the window.
 // The shader's own y runs up, so each drawing pass turns its rows over once, in rowOf.

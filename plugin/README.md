@@ -1,6 +1,6 @@
-# Moon Pond
+# Pond-ering
 
-A pixel-art koi pond that lives behind your chat in the Claude Code desktop app.
+A pixel-art koi pond that lives behind your chat in the Claude Code desktop app, for while Claude is pondering.
 
 ![Pixel-art koi swim among lily pads around the reflection of a full moon](media/pond.gif)
 
@@ -13,12 +13,12 @@ Your words stay on calm, flat water. The pond fits itself into the space beside 
 In a terminal, once:
 
 ```
-claude plugin install moonpond --marketplace aaron-sulbaran/moonpond
+claude plugin install pond-ering --marketplace aaron-sulbaran/pond-ering
 ```
 
 Then start a new session in the desktop app.
 
-You can also add it inside the app. Press + beside the message box, choose Plugins, then Add marketplace, and enter `aaron-sulbaran/moonpond`. The names of those buttons can differ a little between versions.
+You can also add it inside the app. Press + beside the message box, choose Plugins, then Add marketplace, and enter `aaron-sulbaran/pond-ering`. The names of those buttons can differ a little between versions.
 
 It shows in the desktop app's Code tab. Your terminal stays as it is.
 
@@ -56,12 +56,12 @@ It runs on your computer, keeps nothing and sends nothing anywhere. This is all 
 
 ## If something looks wrong
 
-Open an [issue](https://github.com/aaron-sulbaran/moonpond/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it.
+Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it.
 
 To take the pond out again:
 
 ```
-claude plugin uninstall moonpond@moonpond
+claude plugin uninstall pond-ering@pond-ering
 ```
 
 ## Credits
