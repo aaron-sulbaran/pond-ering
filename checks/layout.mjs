@@ -48,6 +48,30 @@ jobs.push(() => { W = 1710; H = 1070; for (const wait of [0.2, 0.5, 0.8]) { star
 jobs.push(() => { W = 1710; H = 1070; for (const late of [3, 4]) { start(`told after ${late}s`, 250, 0, { late, quiet: true }) } })
 // The app's letters get wider or narrower one day. Once the box has been seen, the pond knows, with or without it.
 for (const letter of [7.2, 8.4, 9.1]) jobs.push(() => { LETTER = letter; W = 1710; H = 1070; const on = `letters ${letter} wide: `; start(on + 'opens', 250, 0); then(on + 'the column opens', 250, 321); then(on + 'the list shuts', 0, 321); then(on + 'both shut', 0, 0); then(on + 'both open, no box', 250, 321, { box: false }); then(on + 'the column shuts, no box', 250, 0, { box: false }); then(on + 'a pane opens', 250, 669); LETTER = 7.826 })
+// The app can go on saying where the box was before the panels changed, as it did once after a Mac had slept. The chat's width is
+// right all the same, so the pond goes by that. A new start with an old box is no different.
+const stuck = (what, list, right) => { const old = now.box; goal.chat = wide(list, right); goal.letters = across(list, right); const truth = boxOf(list, right); now.box = old; run(3, truth); say(what, truth) }
+// One panel at a time: of two that change in the same second nobody could tell which is which. And in a wide window a start with an
+// old box and a pane of any width looks like a list and a pane somebody dragged.
+const ROOMS = [[250, 0], [250, 321], [0, 321], [0, 0], [250, 671]], isStep = (a, b) => a !== b && (a[0] === b[0]) !== (a[1] === b[1])
+for (const [w, h] of [[1710, 1070], [1512, 945], [2560, 1400]]) for (const was of ROOMS) for (const is of ROOMS) if (isStep(was, is)) jobs.push(() => {
+  W = w; H = h; const on = `${w} by ${h}, the box stuck where ${was} had it: `
+  start(on + 'opens', ...was); run(3, now.box); stuck(`${on}it becomes ${is}`, ...is)
+  let at = is; for (const next of ROOMS) if (next !== was && isStep(at, next)) { stuck(`${on}then ${next}`, ...next); at = next }
+  now.box = boxOf(...is); goal.chat = wide(...is); goal.letters = across(...is); run(3, now.box); say(on + 'and the app says it right again', now.box)
+  if (w > 2000 && is[1] > 400) return
+  const truth = boxOf(...is); S.restart(); faded = 0; S.G.values = { date: 357, title: 288, chat: wide(...is), letters: across(...is) }; Object.assign(goal, { chat: wide(...is), letters: across(...is) }); now.box = boxOf(...was); isBad = false; astray = 0; run(3, truth); say(`${on}starts anew as ${is}`, truth)
+})
+// The two that were seen: the box where a wide pane had left it, and the letters told late.
+jobs.push(() => { W = 1710; H = 1070; start('a wide pane', 250, 671); run(3, now.box); goal.chat = wide(250, 0); let t = boxOf(250, 0); run(3, t); say('the pane shuts, the box and its letters stay', t); goal.chat = wide(250, 321); goal.letters = across(250, 321); t = boxOf(250, 321); run(3, t); say('the column opens, the box stays', t) })
+// The width comes in steps whose length the pond only knows on average, and it can come well after the box. A box that is right has to
+// be believed all the same, whatever stands beside the chat.
+const ANY = [[250, 0], [0, 0], [0, 321], [250, 321], [0, 400], [250, 400], [0, 669], [300, 0], [300, 500]]
+for (const [w, h] of [[1710, 1070], [1512, 945], [2560, 1400]]) for (const to of ANY) jobs.push(() => {
+  W = w; H = h; const truth = boxOf(...to), tell = first => { for (const k in goal) S.G.values[k] = (S.G.values[k] ?? 0) + (goal[k] - (S.G.values[k] ?? 0)) * (1 - Math.exp(-first / 0.3)) }
+  for (const late of [0.1, 0.6]) for (const first of [0.016, 0.05, 0.1]) { S.restart(); faded = 0; for (const k in goal) delete goal[k]; S.G.values = { date: 357, title: 288, chat: 0, letters: 0 }; now.box = truth; isBad = false; astray = 0; run(late, truth); isBad = false; astray = 0; goal.chat = wide(...to); goal.letters = across(...to); tell(first); run(3, truth); say(`${w} by ${h}, opens with ${to}, the width ${late}s late and uneven by ${first}`, truth) }
+  if (w === 1710) for (const from of ANY) if (from !== to) for (const lag of [0.3, 1.5, 2.5]) { start('opens', ...from); run(3, now.box); now.box = truth; run(lag, truth); isBad = false; astray = 0; goal.chat = wide(...to); goal.letters = across(...to); tell(0.05); run(3, truth); isBad = false; say(`${from} becomes ${to}, the width ${lag}s after the box`, truth) }
+})
 // Without the strip, the box has to do.
 jobs.push(() => { for (const [w, h] of [[1710, 1070], [2560, 1400]]) { W = w; H = h; S.G.strip = false; start(`${w}, no strip`, 250, 321); then(`${w}, no strip, the column shuts`, 250, 0); S.G.strip = true } })
 // A tile in a split view, and a window that changes size.

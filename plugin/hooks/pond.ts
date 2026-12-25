@@ -228,24 +228,7 @@ const GONE = 11
 const isCalm = (m: number): boolean => m < 3.5
 
 // ---- the hub ----
-// Row 0: 0 W, H, box left, box right   1 box top, open left, open right, narrow   2 how thin each margin is, -, zones
-//        3 -, -, koi wanted, can call   4 and 5 the two margins   6 all the open water   7 the moon's place and size, laid out anew
-//        8 to 15 each koi: length, kind, margin. The fourth of each belongs to the layout: 8 art pixels in a point, 9 how much of
-//        the pond shows, 10 to 12 where the box was and how wide the screen a frame ago, 13 the chat's width then, 14 and 15 the
-//        chat and the screen as they last lay still
-// Row 1: 0 session list, where the chat ends, box left, box right   1 box top, told nothing yet or laid out (1 or 2), everything new, clouds blown
-//        2 day, hush, rise, last stirred   3 traveler, next act, last act, the one before
-//        4 order, who, who follows, was busy   5 caller, calm until, visitor, sated until
-//        6 circle: until, x, y, r   7 who circles, both, next circle, side   8 moon x, y, last hit, how wide a letter is
-//        9 pointer x, y, speed, heading   10 where it stopped, since, when it came   11 turning, when that last changed, last moved, whirled
-//        12 a press this frame: x, y, on what (1 water, 2 the moon, 3 a pad, 4 a visitor), pad   13 a fright: x, y, when, now
-//        14 next press, the panels moved, sent to look, the moon circled
-//        15 the chat and the box's letters as last told, what stood beside the chat when it last lay still, the list when it is open. In points
-// Row 2: 0 to 3 presses: x, y, when, and how they touch the water (see drops)   4 to 7 their crumbs: whose, eaten
-//        8 the hand's stroke this frame, from and to   9 how hard it presses, how churned the water is, how far panels moved, and how churned it was
-//        10 the low wave: since when, where its middle is, how long, how far its ends trail
-//        11 which edge, from how far, next one, and how far the last frames say that the computer is busy
-//        12 how it goes this frame: where its edge is, how far off, how hard it is pushed, and how much company there is room for
+// What each of its columns holds is listed in checks/POND.md.
 const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p): vec4 => {
   const c = p.cell.x
   const row = p.cell.y
@@ -276,7 +259,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const kept = (n: number): number => hub.at(vec2(n, 0)).w
   // 0 not running, or cleared by the app, 1 running and told nothing yet, 2 laid out.
   const had = first ? 0 : b1.y
-  const isKnown = composer.z - composer.x > 0.001
+  const isGiven = composer.z - composer.x > 0.001
   // A told number closes in on its new value over a second or so, by the same share of what is left each time, so one step
   // already says where it is going.
   const goalOf = (now: number, was: number): number => (had < 0.5 ? now : clamp(round(was + (now - was) / (1 - exp(-max(dt, 0.001) / 0.3))), 0, 1023))
@@ -288,35 +271,53 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const isBig = size.x * size.y > 1420000
   const learned = had < 0.5 ? LETTER : hub.at(vec2(8, 1)).w
   const paneThen = (chat + 0.5) * learned
-  const screen = abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isKnown && isSized ? min(BOX, paneThen - GUTTER) / (composer.z - composer.x) : size.x
-  // The app may draw its letters wider one day. The box says how wide they are: its width is known, and how many fit in it. That
-  // is a coarser measure than the one taken by hand, so it only counts where the two are well apart.
-  const byLetters = isKnown && letters > 40 ? ((composer.z - composer.x) * screen) / (letters + 0.5) : 0
-  const letter = byLetters < 4 || byLetters > 16 ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
-  const paneTold = (chat + 0.5) * letter
+  const screen = abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isGiven && isSized ? min(BOX, paneThen - GUTTER) / (composer.z - composer.x) : size.x
+  const usual0 = had < 0.5 ? LIST : k0.w
+  const middle = ((composer.x + composer.z) / 2) * screen
+  const boxWide = (composer.z - composer.x) * screen
+  const isStop = (x: number, at: number): boolean => abs(x) < 10 || abs(x - at) < 10
+  // How well the box fits a chat this wide: 0 not at all, else 1, and 1 more for each side that is as wide as usual.
+  const fits = (wide: number): number => {
+    const from = middle - wide / 2
+    const to = screen - from - wide
+    return abs(boxWide - min(BOX, wide - GUTTER)) > 14 || from < -10 || to < -10 ? 0 : 1 + (isStop(from, usual0) ? 1 : 0) + (isStop(to, RAIL) ? 1 : 0)
+  }
+  // Letters may get wider one day. The box says how wide they are, coarsely, so that counts where it is well off and fits.
+  const byLetters = isGiven && letters > 40 ? boxWide / (letters + 0.5) : 0
+  const isOther = byLetters > 4 && byLetters < 16 && fits((chat + 0.5) * (abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER)) > 2.5
+  const letter = !isOther ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
   const unit = clamp(size.x / max(screen, 1), 0.2, 1) / CELL
   // Never wider than the window, which it can seem to be while that is made smaller.
-  const pane = min(paneTold, screen)
+  const pane = min((chat + 0.5) * letter, screen)
   const boxNow = min(BOX, pane - GUTTER)
+  // The app can go on saying where the box was before the panels changed. So once the chat has another width and the box has
+  // not moved in a while, or at the start, it has to fit, or the width alone counts until the box moves again.
+  const beside = screen - pane
+  const moved0 = hub.at(vec2(2, 0)).z
+  const isBoxMoved = isGiven && had > 0.5 && abs(composer.x - kept(10)) + abs(composer.z - kept(11)) > 0.0008
+  // Told numbers come in steps, and a late width is no reason to doubt a box that has just moved.
+  const isMoved = had > 0.5 && (abs(chat - kept(13)) > 0.5 || abs(screen - kept(12)) > 3 || isBoxMoved)
+  const changed = had < 0.5 || isMoved ? t : hub.at(vec2(11, 1)).y
+  const isSame = abs(composer.x - b0.z) + abs(composer.z - b0.w) < 0.0008 && abs(chat - kept(14)) > 1.5 && changed - moved0 > 4
+  const isPlain = isStop(beside, usual0) || isStop(beside, RAIL) || abs(beside - usual0 - RAIL) < 10
+  const isStuck = isGiven && isSized && !isBoxMoved && (moved0 < -0.5 || (had > 1.5 ? isSame && fits(pane) < 1.5 : had > 0.5 && fits(pane) < (isPlain ? 1.5 : 0.5)))
+  const isKnown = isGiven && !isStuck
 
   // Nothing is laid out while it moves. The pond goes under calm water, waits until all it hears lies still, and comes back up in
   // its new place. The box and the chat's width come by different ways, one a little after the other, so where the two together
   // would put the session list somewhere new it waits longer. At the start it waits a second for the chat's width,
   // and never goes by the first frame, when a told number may still be on its way.
-  const isMoved = had > 0.5 && (abs(chat - kept(13)) > 0.5 || abs(screen - kept(12)) > 3 || (isKnown && abs(composer.x - kept(10)) + abs(composer.z - kept(11)) > 0.0008))
-  const changed = had < 0.5 || isMoved ? t : hub.at(vec2(11, 1)).y
   const isOff = had < 1.5 || (isSized && abs(chat - kept(14)) > 0.5) || abs(screen - kept(15)) > 6 || (isKnown && abs(composer.x - b0.z) + abs(composer.z - b0.w) > 0.003)
-  const middle = ((composer.x + composer.z) / 2) * screen
   let list = had < 0.5 ? LIST : b0.x
-  let usual = had < 0.5 ? LIST : k0.w
+  let usual = usual0
   let settled = had < 0.5 ? 0 : k0.z
   let end = had < 0.5 ? screen : b0.y
   let boxL = had < 0.5 ? 0.257 : b0.z
   let boxR = had < 0.5 ? 0.743 : b0.w
   const byBox = middle - pane / 2
   const pastBox = screen - byBox - pane
-  const isLikely = !isKnown || !isSized || ((abs(byBox) < 10 || abs(byBox - usual) < 10) && (abs(pastBox) < 10 || abs(pastBox - RAIL) < 10))
-  const isLaid = isOff && (isKnown || isSized) && (had < 0.5 ? false : had < 1.5 ? (isSized || t > 1) && kept(9) < 0.01 : t - changed > (isLikely ? 0.3 : 1))
+  const isLikely = !isGiven || !isSized || (isKnown && isStop(byBox, usual) && isStop(pastBox, RAIL))
+  const isLaid = isOff && (isKnown || isSized) && (had < 0.5 ? false : had < 1.5 ? (isSized ? t - changed > 0.3 : t > 1) && kept(9) < 0.01 : t - changed > (isLikely ? 0.3 : 1))
   if (isLaid) {
     const isFirstLook = had < 1.5
     // Beside the chat stand the session list and whatever is open on the right, and only what they take together is known.
@@ -346,7 +347,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     }
     // What is a hair off is the same as before.
     list = list < 10 ? 0 : abs(list - usual) < 6 ? usual : list
-    if (list > 0) usual = list
+    if (list > 0 && (!isKnown || !isSized || fits(pane) > 1.5)) usual = list
     settled = rest
     end = isSized ? list + pane : middle * 2 - list
     if (end > screen - 10) end = screen
@@ -399,7 +400,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   if (row < 0.5) {
     if (c < 0.5) return vec4(W, H, l, r)
     if (c < 1.5) return vec4(top, openL, openR, isNarrow ? 1 : 0)
-    if (c < 2.5) return vec4(q0, q1, 0, zones)
+    if (c < 2.5) return vec4(q0, q1, isStuck && (isLaid || moved0 < -0.5) ? -1 : isBoxMoved ? t : had < 0.5 ? 0 : moved0, zones)
     if (c < 3.5) return vec4(wish, told.wish, count, canCall ? 1 : 0)
     if (c < 4.5) return zl
     if (c < 5.5) return zr
@@ -419,7 +420,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     const side = zones < 0.5 ? 2 : zones > 1.5 ? mod(i + 1, 2) : hasR ? 1 : 0
     const broad = side < 0.5 ? zl.y - zl.x : zr.y - zr.x
     const isStart = had < 0.5
-    const note = i < 0.5 ? unit : i < 1.5 ? shown : i < 2.5 ? (isKnown ? composer.x : isStart ? boxL : kept(10)) : i < 3.5 ? (isKnown ? composer.z : isStart ? boxR : kept(11)) :
+    const note = i < 0.5 ? unit : i < 1.5 ? shown : i < 2.5 ? (isGiven ? composer.x : isStart ? boxL : kept(10)) : i < 3.5 ? (isGiven ? composer.z : isStart ? boxR : kept(11)) :
       i < 4.5 ? screen : i < 5.5 ? chat : i < 6.5 ? (isLaid || isStart ? chat : kept(14)) : isLaid || isStart ? screen : kept(15)
     const long = i < 0.5 ? 1 : i < 1.5 ? 0.92 : i < 2.5 ? 0.97 : i < 3.5 ? 0.82 : i < 4.5 ? 1.04 : i < 5.5 ? 0.88 : i < 6.5 ? 0.95 : 1.04
     return vec4(round(45 * long * (zones > 0.5 ? clamp(broad / 40, 0.52, 1) : 0.8)), kind, side, note)
@@ -909,7 +910,7 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
     if (same(k, HERON)) w = 0.25
     if (zones < 0.5 || (isEmpty && (same(k, JUMP) || same(k, GOLD)))) w = 0
     if (same(k, PETALS) && s > 59 && s < 152) w = 2
-    if (same(k, LEAVES) && s > 243) w = 2
+    if (same(k, LEAVES) && s > 243 && s < 335) w = 2
     if (same(k, SNOW) && (s > 334 || s < 60)) w = 1.4
     if (same(k, RAIN)) w = 0.9
     // More of them means more animals, the rare ones too, and not more weather.
@@ -1080,7 +1081,8 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
     }
   }
   if (kind > PETALS - 0.5 && kind < RAIN + 0.5 && age > 102) ends = 1
-  if (same(kind, SNOW) && age > 25) splash = vec4(splash.x, splash.y, splash.z, t)
+  // The pads whiten over a minute, the way they thaw again later: it counts back from an old snowfall to a new one.
+  if (same(kind, SNOW) && age > 8) splash = vec4(splash.x, splash.y, splash.z, age > 68 ? t : max(splash.w, t - 900 + (age - 8) * 8))
   if (same(kind, STAR) && age > 1.3) ends = 1
   if (same(kind, JUMP) || same(kind, DRAGON)) {
     if (isNew > 0.5) {

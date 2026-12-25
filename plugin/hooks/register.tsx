@@ -2,7 +2,8 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { LOOK, SCENE, STYLE, unpainted } from './look'
-import { offerMenu, startMenu, wishNow } from './menu'
+import { isStillNow, offerMenu, startMenu, wishNow } from './menu'
+import { isSouth, turned, zoneHere } from './south'
 import { STILL } from './still'
 import { isWanted } from './where'
 
@@ -45,8 +46,9 @@ const redraw = ($: EngineInterface): void => {
 
 async function readSky($: EngineInterface): Promise<void> {
   const now = await $.clock.now()
-  moon = phaseOf(now)
-  date = dayOf(now)
+  const isTurned = isSouth(zoneHere(), new Date(now).getFullYear())
+  moon = isTurned ? (1 - phaseOf(now)) % 1 : phaseOf(now)
+  date = dayOf(isTurned ? turned(new Date(now)).getTime() : now)
 }
 
 // Somebody, or Claude, did something. Four minutes after the last such sign the pond may rise under the words, unless a
@@ -122,7 +124,8 @@ export const register: Register = (on, options) => {
     const { Shader, Svg } = $.ui.resolve(e)
     const still = <Svg source={STILL} alt={ALT} />
     // An older app has no Shader in its table. Then there is calm water, in the pond's colors.
-    if (Shader === undefined) return still
+    // Somebody who asked for still water gets the same, and then the app has nothing to redraw.
+    if (Shader === undefined || (await isStillNow($))) return still
     const wish = await wishNow($)
 
     return (
@@ -148,10 +151,11 @@ export const register: Register = (on, options) => {
   // chat is, to whoever would draw beside the box. Nothing is drawn there. Two windows of different widths could take turns forever, so it listens to a
   // good many changes in a row, enough for a panel dragged from end to end, and then waits for somebody to do something.
   on('ui.render', { component: 'BesidePrompt' }, ($, e, next) => {
-    if (e.surface === 'desktop' && e.props.floatColumns !== chat && widths < MOST_WIDTHS) {
+    const inBox = e.viewport?.columns ?? letters
+    if (e.surface === 'desktop' && (e.props.floatColumns !== chat || inBox !== letters) && widths < MOST_WIDTHS) {
       widths += 1
       chat = e.props.floatColumns
-      letters = e.viewport?.columns ?? 0
+      letters = inBox
       redraw($)
     }
 

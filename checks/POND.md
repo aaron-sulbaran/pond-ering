@@ -6,7 +6,7 @@ A map of `plugin/hooks/pond.ts`. It is kept here because the app takes a scene o
 
 ```
   hub     16 x 3, float. Row 0 is the layout, worked out from the message box. Row 1 is what the pond knows and what it
-          asks for this frame. Row 2 is presses, crumbs and the hand's stroke. The columns are listed above the pass.
+          asks for this frame. Row 2 is presses, crumbs and the hand's stroke. The columns are listed below.
   calm    one texel an art pixel. How deep the water lies there, and on which sides of it the words' calm water begins.
   guest   9 x 1, float. Who is visiting, one at a time: a school of fry, a frog, rain, and the rest.
   koi     26 x 8, float. Seven that live here at most and one guest, a row each.
@@ -22,6 +22,31 @@ A map of `plugin/hooks/pond.ts`. It is kept here because the app takes a scene o
   lily    the same for the pads.
   art     one texel an art pixel: the finished pixel art, words' ground and all.
   view    the picture: the art with hard edges at any sharpness.
+```
+
+## What the hub's columns hold
+
+Four numbers each, by row and column. The box is the message box, its sides as shares of the window.
+
+```
+Row 0: 0 W, H, box left, box right   1 box top, open left, open right, narrow   2 how thin each margin is, when the box last moved or -1, zones
+       3 -, -, koi wanted, can call   4 and 5 the two margins   6 all the open water   7 the moon's place and size, laid out anew
+       8 to 15 each koi: length, kind, margin. The fourth of each belongs to the layout: 8 art pixels in a point, 9 how much of
+       the pond shows, 10 to 12 where the box was and how wide the screen a frame ago, 13 the chat's width then, 14 and 15 the
+       chat and the screen as they last lay still
+Row 1: 0 session list, where the chat ends, box left, box right   1 box top, told nothing yet or laid out (1 or 2), everything new, clouds blown
+       2 day, hush, rise, last stirred   3 traveler, next act, last act, the one before
+       4 order, who, who follows, was busy   5 caller, calm until, visitor, sated until
+       6 circle: until, x, y, r   7 who circles, both, next circle, side   8 moon x, y, last hit, how wide a letter is
+       9 pointer x, y, speed, heading   10 where it stopped, since, when it came   11 turning, when that last changed, last moved, whirled
+       12 a press this frame: x, y, on what (1 water, 2 the moon, 3 a pad, 4 a visitor), pad   13 a fright: x, y, when, now
+       14 next press, the panels moved, sent to look, the moon circled
+       15 the chat and the box's letters as last told, what stood beside the chat when it last lay still, the list when it is open. In points
+Row 2: 0 to 3 presses: x, y, when, and how they touch the water (see drops)   4 to 7 their crumbs: whose, eaten
+       8 the hand's stroke this frame, from and to   9 how hard it presses, how churned the water is, how far panels moved, and how churned it was
+       10 the low wave: since when, where its middle is, how long, how far its ends trail
+       11 which edge, from how far, next one, and how far the last frames say that the computer is busy
+       12 how it goes this frame: where its edge is, how far off, how hard it is pushed, and how much company there is room for
 ```
 
 ## Where the drawings are

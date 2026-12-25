@@ -2,6 +2,14 @@
 import { Pond, PALETTE } from './pond.js'
 import { MOMENTS } from './life.js'
 
+// The seasons and the moon as they are where the reader is, as in the mod (plugin/hooks/south.ts).
+const SOUTH = new RegExp(
+  '^(Australia|Antarctica|America/Argentina)/|^America/(Asuncion|Buenos_Aires|Campo_Grande|Catamarca|Cordoba|Coyhaique|Cuiaba|Jujuy|La_Paz|Lima|Mendoza|Montevideo|Punta_Arenas|Santiago|Sao_Paulo)$|' +
+    '^Africa/(Blantyre|Gaborone|Harare|Johannesburg|Lusaka|Maputo|Maseru|Mbabane|Windhoek)$|^Atlantic/(South_Georgia|Stanley)$|' +
+    '^Indian/(Antananarivo|Mauritius|Reunion)$|^Pacific/(Auckland|Chatham|Easter|Fiji|Norfolk|Noumea|Rarotonga|Tongatapu)$|^(NZ|Chile)',
+)
+const isSouth = zone => SOUTH.test(zone ?? '')
+
 const $ = id => document.getElementById(id), root = document.documentElement
 const less = matchMedia('(prefers-reduced-motion: reduce)'), dark = matchMedia('(prefers-color-scheme: dark)'), CELL = 4
 
@@ -52,7 +60,7 @@ function moor(el, n) {
 const show = () => $('water').getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pond.draw().buffer), pond.W, pond.H), 0, 0)
 function build() {
   const g = shape(), cv = $('water')
-  pond = new Pond({ width: g.w, height: g.h, layout: g.layout, mode: isNight() ? 'dark' : 'light', cell: CELL, pace: isStill ? 0 : 1, date: new Date(), count: koiFor(g) })
+  pond = new Pond({ width: g.w, height: g.h, layout: g.layout, mode: isNight() ? 'dark' : 'light', cell: CELL, pace: isStill ? 0 : 1, date: new Date(), count: koiFor(g), south: isSouth(new Intl.DateTimeFormat().resolvedOptions().timeZone) })
   pond.onMoment = n => say(MOMENTS[n]?.say)
   cv.width = pond.W; cv.height = pond.H; cv.style.width = pond.W * CELL + 'px'; cv.style.height = pond.H * CELL + 'px'
   dress(); show()

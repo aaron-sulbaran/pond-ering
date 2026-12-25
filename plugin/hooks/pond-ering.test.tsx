@@ -1,6 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
+import { isSouth, turned } from './south'
 import { STILL } from './still'
 import { isWanted } from './where'
 import { readWishes, wishOf } from './wishes'
@@ -125,6 +126,10 @@ test('chat: as wide as the app last said, and never a phone', async ($, on) => {
   const alone = await beside('desktop', 186)
   expect((await told()).chat).toBe(186)
   await alone.unmount()
+  // The letters in the box can come later than the chat's width.
+  const boxed = await $.ui.mount({ plugin: 'pond-ering', surface: 'desktop', component: 'BesidePrompt', requestId: 'beside', viewport: { columns: 98, rows: 20 }, props: { maxColumns: 42, floatRows: 14, floatColumns: 186, isWorking: false, view: {} } } as never)
+  expect((await told()).letters).toBe(98)
+  await boxed.unmount()
   const withColumn = await beside('desktop', 145)
   expect((await told()).chat).toBe(145)
   await withColumn.unmount()
@@ -278,6 +283,25 @@ test('nothing chosen is the pond as it was, and what cannot be chosen counts for
   expect(wishOf({ koi: '99', visitors: 'always', movement: 3, pads: null })).toBe(0)
   expect(readWishes('koi')).toEqual({})
   expect(readWishes(null)).toEqual({})
+})
+
+test('still water has no shader, so the app has nothing to redraw, and the pond comes back', async ($, on) => {
+  const { ask } = choices($, on)
+  const { told, ui } = await open([$, on])
+  await ask({ movement: 'still' })
+  expect(((await ui.drawn()) as unknown as { type: string; props: { source: string } }).props.source).toBe(STILL)
+  await ask({ movement: 'calm' })
+  expect((await told()).wish).toBe(packed(0, 0, 1))
+  await ui.unmount()
+})
+
+test('south of the equator the year is turned by half', () => {
+  expect(['Australia/Sydney', 'Pacific/Auckland', 'America/Sao_Paulo', 'America/Argentina/Ushuaia', 'America/Mendoza', 'Africa/Johannesburg'].every(zone => isSouth(zone, 2026))).toBe(true)
+  expect(['America/Chicago', 'Europe/Madrid', 'Asia/Tokyo', 'Africa/Cairo', 'America/Mexico_City', 'UTC'].some(zone => isSouth(zone, 2026))).toBe(false)
+  // Each month stands where the one half a year away does, from its first day to its last.
+  const at = (month: number, day: number): string => turned(new Date(2026, month - 1, day)).toDateString().slice(4, 10)
+  expect([at(6, 1), at(9, 1), at(11, 30), at(12, 1), at(3, 1)]).toEqual(['Dec 01', 'Mar 01', 'May 30', 'Jun 01', 'Sep 01'])
+  expect([at(8, 31), at(12, 31), at(1, 31)]).toEqual(['Feb 28', 'Jun 30', 'Jul 31'])
 })
 
 test('Claude can change one thing for this project, and the rest stays', async ($, on) => {

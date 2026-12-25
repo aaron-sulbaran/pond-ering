@@ -65,11 +65,11 @@ export class Pond {
   /**
    * Sizes are in points. layout.column is the message box { left, right, top }, and with a bottom the calm water ends there. layout.today is the pond's own Today panel
    * { left, bottom of its last task }, which the pond shows through. layout.open is where the other panels end, if known, and layout.buttons how much room the app's buttons take at the top right.
-   * depth is how flat the water goes under the words, 0 to 1. date sets the season, the moon and the day's own arrangement.
+   * depth is how flat the water goes under the words, 0 to 1. date sets the season, the moon and the day's own arrangement. south turns the year and the moon around.
    */
-  constructor({ width, height, layout, mode = 'dark', cell = 4, count, pace = 1, date = new Date(), seed, depth = 0.96, moments = true, side }) {
+  constructor({ width, height, layout, mode = 'dark', cell = 4, count, pace = 1, date = new Date(), seed, depth = 0.96, moments = true, side, south = false }) {
     const day = Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000)
-    Object.assign(this, { cell, pace, depth, date, daySeed: seed ?? day, moon: moonPhase(date), month: date.getMonth() })
+    Object.assign(this, { cell, pace, depth, date, daySeed: seed ?? day, moon: south ? (1 - moonPhase(date)) % 1 : moonPhase(date), month: (date.getMonth() + (south ? 6 : 0)) % 12 })
     this.W = Math.ceil(width / cell); this.H = Math.ceil(height / cell)
     this.u = 4 / cell // cells for each 4 points: everything is sized in points, then cut into cells
     this.time = 0
@@ -821,7 +821,7 @@ export class Pond {
       let col = c.base
       if (d > edge - 1.25) col = facing > 0.1 ? c.rim : c.dark
       else if (facing > 0.25 && d > r * 0.3 && d < r * 0.76) col = c.light
-      if (this.snowy && facing > -0.15 && d > r * 0.34 && vnoise(x * 0.3, y * 0.3, Math.round(p.k * 99)) > 0.42) col = this.inkRgb.n
+      if (this.snowy && facing > -0.15 && d > r * 0.34 && vnoise(x * 0.3, y * 0.3, Math.round(p.k * 99)) > 0.92 - 0.5 * this.snowy) col = this.inkRgb.n
       seen.set(x + ',' + y, dots.length); dots.push(x, y, col)
     }
     if (r >= 11 * this.u) for (const v of [-1.9, -0.75, 0.55, 1.75]) {

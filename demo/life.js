@@ -24,7 +24,7 @@ export const MOMENTS = {
   turtle: { every: 75, warm: true, say: 'A turtle paddles through.' },
   rain: { every: 110, say: 'It rains for a minute or two.' },
   petals: { every: 50, months: [2, 3, 4], say: 'Cherry petals drift across.' },
-  leaves: { every: 50, months: [8, 9, 10, 11], say: 'Maple leaves drift across.' },
+  leaves: { every: 50, months: [8, 9, 10], say: 'Maple leaves drift across.' },
   snow: { every: 90, months: [11, 0, 1], say: 'It snows, and the pads keep some of it.' },
   fireflies: { every: 60, months: [5, 6], night: true, say: 'Fireflies come out.' },
   leap: { every: 230, say: 'A koi jumps clear of the water.' },
@@ -260,7 +260,7 @@ const MAKE = {
       step() {
         const a = p.time - t0
         for (const f of flakes) if (p.time > f.at && a < 95) { f.x = p.rand() * p.W; f.y = p.rand() * p.H; f.born = p.time; f.at = p.time + 3.5 + p.rand() * 4; f.s = p.rand() }
-        if (a > 25 && !p.snowy) { p.snowy = true; p.sprites = null }
+        const lies = Math.round(Math.min(1, Math.max(0, (a - 8) / 60)) * 30) / 30; if (lies > (p.snowy || 0)) { p.snowy = lies; p.sprites = null }
         return a < 104
       },
       over() { for (const f of flakes) { if (f.born === undefined) continue; const a = p.time - f.born; if (a > 4.5) continue; const x = Math.round(f.x + a * (1.2 + f.s) * 2 * p.u + Math.sin(a * 1.7 + f.s * 9) * 1.5), y = Math.round(f.y + a * 3.2 * p.u); p.set(x, y, p.inkRgb.n); if (f.big && a < 3) { p.set(x + 1, y, p.inkRgb.n); p.set(x, y + 1, p.inkRgb.n) } } },

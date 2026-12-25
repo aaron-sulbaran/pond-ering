@@ -105,7 +105,7 @@ export const SCENES = {
   // The card that /pond opens, with two koi asked for.
   card: { w: 1504, h: 804, secs: 8, loop: 1, start(mode) {
     const w = windowOf({ into: shown(mode, 1400, 700), w: 1400, h: 700, mode, koi: 2, seed: 20447, talk: [['p', 'All 15 plants are in. The journal now opens on the one that needs water next.'], ['run', 'Edited 4 files'], ['mine', 'Nice. Only two koi in here, please.'], ['p', 'Done. There are two now, in this project only.']] })
-    const rows = [['Koi', ['Automatic', 0, 1, 2, 3, 4, 5, 6], 2], ['Visitors', ['None', 'Sometimes', 'Often'], 'Sometimes'], ['Movement', ['Calm', 'Normal', 'Lively'], 'Normal'], ['Lily pads', ['Few', 'Normal', 'Many'], 'Normal'], ['For', ['This project', 'Every project'], 'This project']]
+    const rows = [['Koi', ['Automatic', 0, 1, 2, 3, 4, 5, 6], 2], ['Visitors', ['None', 'Sometimes', 'Often'], 'Sometimes'], ['Movement', ['Still', 'Calm', 'Normal', 'Lively'], 'Normal'], ['Lily pads', ['Few', 'Normal', 'Many'], 'Normal'], ['For', ['This project', 'Every project'], 'This project']]
     const card = make(`<div class="groups">${rows.map(([name, all, on]) => `<div><h6>${name}</h6>${all.map(v => `<b class="${v === on ? 'on' : ''}">${v}</b>`).join('')}</div>`).join('')}</div><b>Done</b><b>Undo what is set for this project</b>`, 'choices'), box = w.el.querySelector('.box'); w.el.append(card)
     place(card, { left: box.offsetLeft, width: box.offsetWidth, bottom: 40 + box.offsetHeight + 10 }); place(w.el.querySelector('.chat'), { bottom: 40 + box.offsetHeight + 14 + card.offsetHeight })
     w.step(20); return () => { w.step(1 / 12); w.draw() } } },

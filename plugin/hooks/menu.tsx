@@ -5,7 +5,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import type { Where } from '../types'
-import { CHOICES, USUAL, WISHES, readWishes, wishOf } from './wishes'
+import { CHOICES, USUAL, WISHES, isStill, readWishes, wishOf } from './wishes'
 import type { Wish, Wishes } from './wishes'
 
 const PLUGIN = 'pond-ering'
@@ -13,7 +13,7 @@ const TOOL = 'settings'
 const LABELS: Record<Wish, { title: string; about: string }> = {
   koi: { title: 'Koi', about: 'Automatic is as many as fit. A busy computer gets fewer.' },
   visitors: { title: 'Visitors', about: 'A frog, rain, a duck. Often makes the rare ones less rare.' },
-  movement: { title: 'Movement', about: 'How often the koi set off, and how fast.' },
+  movement: { title: 'Movement', about: 'How often the koi set off, and how fast. Still is calm water with no koi, to save battery.' },
   pads: { title: 'Lily pads', about: 'With few, there is more open water to click.' },
 }
 const HERE: Where = 'this project'
@@ -44,6 +44,11 @@ const inTurn = <T,>(work: () => Promise<T>): Promise<T> => {
 /** What the pond is told of all this, as one number. */
 export async function wishNow($: EngineInterface): Promise<number> {
   return wishOf({ ...everywhere, ...readWishes(await read($, own)) })
+}
+
+/** Whether somebody chose still water. */
+export async function isStillNow($: EngineInterface): Promise<boolean> {
+  return isStill({ ...everywhere, ...readWishes(await read($, own)) })
 }
 
 async function readHere($: EngineInterface): Promise<Wishes> {
@@ -122,7 +127,7 @@ export async function startMenu($: EngineInterface, cwd: string): Promise<void> 
     description:
       'Reads or changes the pixel-art koi pond behind the chat (the Pond-ering mod): how many koi swim in it, how often visitors ' +
       'such as a frog or a rubber duck come by, how lively it is, and how many lily pads it has. Use it when the person asks for ' +
-      'more or fewer fish, more visitors, a calmer pond and the like. Leave out what should stay. With nothing given it only ' +
+      'more or fewer fish, more visitors, a calmer pond, one that does not move and the like. Leave out what should stay. With nothing given it only ' +
       'says what is set. People can also change these themselves with /pond.',
     inputSchema: {
       type: 'object',

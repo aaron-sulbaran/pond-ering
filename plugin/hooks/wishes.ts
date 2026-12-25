@@ -2,7 +2,7 @@
 export const CHOICES = {
   koi: ['automatic', '0', '1', '2', '3', '4', '5', '6'],
   visitors: ['none', 'sometimes', 'often'],
-  movement: ['calm', 'normal', 'lively'],
+  movement: ['still', 'calm', 'normal', 'lively'],
   pads: ['few', 'normal', 'many'],
 } as const
 
@@ -24,6 +24,9 @@ export const readWishes = (from: unknown): Wishes => {
 
   return wishes
 }
+
+/** Whether nothing should move at all. Then there is no shader to tell anything. */
+export const isStill = (wishes: object): boolean => readWishes(wishes).movement === 'still'
 
 /** All of it as the one number the shader takes. Nothing chosen is 0. The other side of this is in pond.ts, at `wishNow`. */
 export const wishOf = (wishes: object): number => {

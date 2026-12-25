@@ -23,6 +23,7 @@ FACTS = '''- **That you typed something.** It doesn't read what you typed.
 - **How wide the chat is**, so that the water stops where your words begin.
 - **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words.
 - **The session's folder and the repository it's in**, so a project can have choices of its own, and whether the desktop app started it.
+- **The date and your time zone**, for the season and the moon.
 - **What you chose.** That is the only thing it keeps, on your computer, with the path of the project it's for.
 - **What you tell Claude about the pond.** So that Claude can change it, the mod gives Claude a small tool. Its description and your pond choices are part of the conversation, like any other tool.'''
 
@@ -30,11 +31,33 @@ CHOICES = '''| | You can have | By itself |
 | --- | --- | --- |
 | **Koi** | 0 to 6, or as many as fit | as many as fit |
 | **Visitors** | none, sometimes, often | sometimes |
-| **Movement** | calm, normal, lively | normal |
+| **Movement** | still, calm, normal, lively | normal |
 | **Lily pads** | few, normal, many | normal |'''
 
 ASKING = '''Type `/pond` and change it while you watch. Or tell Claude, in your own words: "only two koi in this project", or "I want more visitors".'''
-HOLDING = '''A choice holds for the project you're in, or for every project if you say so. You get the koi you ask for as far as they fit beside the chat. If your computer gets busy, some still leave for a while.'''
+HOLDING = '''A choice holds for the project you're in, or for every project if you say so. You get the koi you ask for as far as they fit beside the chat. If your computer gets busy, some still leave for a while.
+
+Still is calm water with no koi. It's the choice for when you're on battery, because the app has nothing to redraw then.'''
+
+SEASONS = '''Who comes depends on whether it's day or night in the app, and on the time of year where you live. Cherry petals fall from March to May, maple leaves from September to November, and snow from December to February. South of the equator it's the other half of the year, so the snow comes in June, and the moon stands the other way up.'''
+
+HELP = '''**There's no pond.** Start a new session, because a session picks up a mod when it starts. The pond shows in the desktop app's Code tab and not in a terminal. If another theme is set after this one, that one shows.
+
+**The page for a new session has the colors and no pond.** The app draws that page itself. The pond comes once you send your first message.
+
+**The water is flat and there are no koi.** You get that while a session opens, when your system asks for less motion, and when Movement is set to still. The app can also stop the pond if it's too much for your computer. A new session brings it back.
+
+**The pond is over your words or in the wrong place.** Open or close the session list once, and the pond finds its place again. If it doesn't, type `/pond`, choose Still and then Normal. The pond then starts over.
+
+**It uses too much battery.** Any moving background makes the app redraw all the time while you look at it. Type `/pond` and choose Still.
+
+**You have an older version.** Run this in a terminal, then start a new session.
+
+```
+claude plugin update pond-ering@pond-ering
+```
+
+**It's something else.** Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. So far the pond has only run on a Mac.'''
 
 CREDITS = '''Made by [Aaron Sulbaran](https://github.com/aaron-sulbaran) with Claude. The koi are drawn after real varieties, among them kohaku, sanke, asagi and chagoi. The rabbit in the full moon is an old story across East Asia.
 
@@ -124,7 +147,7 @@ At night the moon on the water has the shape of the real one.
 
 ### Somebody may drop by
 
-What comes depends on the hour and the time of year.
+{SEASONS}
 
 {show_wide('visitors', 'Twelve close-ups: a frog, a turtle, a dragonfly, a moth, a shooting star, rain, snow, cherry petals, maple leaves, a golden koi, a rubber duck, and one more if you can call it.', True)}
 
@@ -144,7 +167,7 @@ One more option, "Folders to leave alone", keeps the app's own look in the folde
 
 ## What it can see
 
-It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at.
+It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at, besides the date and your time zone.
 
 {show_wide('see', 'A drawing of the window with five notes: how long the title is, when a turn starts and ends, which folder, that you are typing but never what, and how wide the chat is.')}
 
@@ -157,7 +180,7 @@ It runs on your computer and has no server of its own. All it keeps is what you 
 
 ## If something looks wrong
 
-Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. So far it has only run on a Mac. A session has one theme at a time, so if another theme is set after this one, that one shows.
+{HELP}
 
 ## How it's made
 
@@ -209,6 +232,8 @@ A pixel-art koi pond that lives behind your chat in the Claude Code desktop app,
 
 {chr(10).join(f'{i + 1}. **{t}.** {w}' for i, (_, t, w, _) in enumerate(TRY))}
 
+{SEASONS}
+
 There's one visitor that only comes if you work out how to call it.
 
 ## Install
@@ -238,7 +263,7 @@ Then start a new session in the desktop app. It shows in the Code tab. Your term
 
 ## What it can see
 
-It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at:
+It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at, besides the date and your time zone:
 
 {show('see-day.png', 'A drawing of the window that shows the five things the mod looks at')}
 
@@ -246,7 +271,7 @@ It runs on your computer and has no server of its own. All it keeps is what you 
 
 ## If something looks wrong
 
-Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. So far it has only run on a Mac.
+{HELP}
 
 ## Credits
 
