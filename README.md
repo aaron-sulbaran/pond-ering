@@ -204,16 +204,34 @@ It runs on your computer, makes no network calls and has no server of its own. A
 <details>
 <summary>Everything it looks at, in words</summary>
 
-- **That you typed something.** It doesn't read what you typed.
+- **That you're typing, and that you sent a message.** The app hands every mod that asks the words as well. This one never looks at them.
+- **How long the session's title is**, so that the water can start beside it. The title comes with each message you send. The mod counts its letters and forgets it.
 - **Where your cursor is and when you click**, so that a koi can come.
 - **When a turn starts and ends**, and when Claude is waiting for you.
 - **How wide the chat is, where the message box stands and how big the window is**, so that the water stops where your words begin, and whether the app is light or dark.
 - **How smoothly the app is drawing**, so that some koi can leave when your computer is busy.
-- **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words. The other details in that answer are ignored.
-- **The session's folder and the repository it's in**, so a project can have choices of its own, and whether the desktop app started it.
+- **The session's folder and the repository it's in**, so a project can have choices of its own, and whether the desktop app is showing the session.
 - **The date and your time zone**, for the season and the moon.
-- **What you chose.** That is the only thing it keeps, and it stays on your computer. A choice for one project is kept with that project's path until you undo it with `/pond`. A choice for every project is kept in the app's own settings. To find it there, the mod asks for the app's list of settings and uses only its own.
+- **What you chose.** That is the only thing it keeps, in its own storage on your computer. A choice for one project is kept with that project's path until you undo it with `/pond`.
 - **What you tell Claude about the pond.** So that Claude can change it, the mod gives Claude a small tool. Its description and your pond choices are part of the conversation, like any other tool. The app doesn't ask you before Claude uses it, and it can only change the four choices above.
+
+</details>
+
+<details>
+<summary>What each part of the code does</summary>
+
+It makes no network calls and sends nothing anywhere. It runs no commands and no other tools, reads no files and no environment variables, and doesn't change the app's settings. Everything that asks the app for something is in one file, `plugin/hooks/register.tsx`.
+
+| In the code | What it's for |
+| --- | --- |
+| `session.start`, `session.attach` | Sets the look, and adds `/pond` and the tool once the desktop app shows the session. A script's session gets neither. |
+| `prompt.edit`, `classic.UserPromptSubmit`, `turn.start`, `turn.complete`, `session.state` | Tells the pond that you're typing, that Claude is working, or that it's your turn. Each of them passes on what it hears unchanged. |
+| `classic.SessionStart`, `classic.UserPromptSubmit` | The length of the session's title. |
+| `ui.render` | Draws the pond and the card that `/pond` opens. For the space beside the message box it draws nothing and only reads how wide the chat is. |
+| `tool.call` | Answers the mod's own tool, `mcp__pond-ering__settings`, and hears no other. |
+| `$.store` | Keeps what you chose: how many koi, visitors, movement and lily pads. |
+| `$.session.repo` | Finds the project's folder, so that its worktrees share its choices. |
+| `plugin/hooks/pond.ts` | The drawing. It runs on the graphics chip and can't reach anything else. |
 
 </details>
 
@@ -253,6 +271,7 @@ The whole pond is one file, `plugin/hooks/pond.ts`, in the app's shader language
 
 - `plugin/` is the mod. `demo/` is a page where you can try the pond, drawn on a canvas.
 - `media/stage/` is the film set for the pictures here, and `media/film.mjs` films it. `media/readme.py` writes this page.
+- `colors/` works out the app's colors: change a few in `build.mjs` and run it.
 - `checks/` runs the pond without the app: a stand-in for the shader language plays it the way the app does. They need Node 24 and nothing else.
 
 | Check | What it asks |
@@ -266,7 +285,7 @@ The whole pond is one file, `plugin/hooks/pond.ts`, in the app's shader language
 
 ```
 claude plugin validate plugin
-claude plugin test plugin
+node checks/mod.mjs
 ```
 
 </details>
@@ -275,7 +294,7 @@ claude plugin test plugin
 
 Made by [Aaron Sulbaran](https://github.com/aaron-sulbaran) with Claude. The koi are drawn after real varieties, among them kohaku, sanke, asagi and chagoi. The rabbit in the full moon is an old story across East Asia.
 
-`plugin/hooks/make-colors.js` and its types come from Claude Code's own guide to making mods and are used as that guide says. The rest is under the [MIT license](LICENSE). If you like koi, Anthropic's `theme-examples` plugin has a Koi Pond as well, with sound.
+The app's colors were worked out with the color helper from Claude Code's own guide to making mods. The mod is under the [MIT license](LICENSE). If you like koi, Anthropic's `theme-examples` plugin has a Koi Pond as well, with sound.
 
 This is an unofficial project. Anthropic didn't make it and doesn't endorse it. The app in the pictures is a copy with made-up sessions in it. Its icons are from [Lucide](https://lucide.dev), and its letters are Albert Sans and DotGothic16.
 

@@ -1,3 +1,4 @@
+// The mod's own tests, run on the real engine without the app: node checks/mod.mjs.
 import { expect, mock, test } from 'claude-code/testing'
 import type { TestBody } from 'claude-code/testing'
 
@@ -19,21 +20,18 @@ const TURN = { answer: '', durationMs: 1, isAborted: false, reason: 'answer', tu
 
 type Kit = Parameters<TestBody>
 
-// The kit raises this event, though its types don't list it.
+// The kit raises these events, though its types don't list them.
 const edit = ($: Kit[0]): Promise<unknown> => ($.prompt as unknown as { edit: (e: typeof EDIT) => Promise<unknown> }).edit(EDIT)
+const classic = ($: Kit[0], name: 'SessionStart' | 'UserPromptSubmit', input: object): Promise<unknown> =>
+  ($ as unknown as { classic: Record<string, (e: object) => Promise<unknown>> }).classic[name]!({ hook_event_name: name, ...input })
 
 // A session with the pond in it, and a way to read what the shader is told.
 const open = async (
   [$, on]: [Kit[0], Kit[1]],
   refusesStyle = false,
-  session: { title?: string } = {},
-  { cwd = '/Users/me/Notes', startedBy = 'claude-desktop' } = {},
+  { cwd = '/Users/me/Notes', surface = 'desktop' as 'desktop' | 'terminal' | null } = {},
 ) => {
   const clock = mock.clock(on, { now: NOW })
-  mock.env(on, startedBy === '' ? {} : { CLAUDE_CODE_ENTRYPOINT: startedBy })
-  on('mcp.call', () => ({
-    value: { content: [{ type: 'text', text: JSON.stringify(session, null, 2) }], isError: session.title === undefined },
-  }))
   const themes: { style?: unknown; backdrop?: unknown }[] = []
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('theme.set', (_, e) => {
@@ -43,11 +41,26 @@ const open = async (
     return { value: { isDrawn: true, requestId: 'backdrop' } }
   })
   on('prompt.edit', (_, e) => ({ text: e.text + e.inputText, cursor: e.cursor + 1 }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('classic.UserPromptSubmit', () => ({}) as never)
+  on('classic.SessionStart', () => ({}) as never)
+  on('session.attach', (_, e) => ({ clientId: e.clientId }))
+  const commands: string[] = []
+  on('command.register', (_, e) => {
+    commands.push(e.name)
+
+    return { value: { command: e.name } }
+  })
+  on('tool.register', (_, e) => {
+    commands.push(`tool ${e.name}`)
+
+    return { value: { tool: `mcp__pond-ering__${e.name}` } }
+  })
+  on('session.surfaces', () => ({ value: [] }))
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
   on('turn.complete', () => ({ text: '' }))
   on('session.state', (_, e) => ({ status: e.status }))
-  await $.session.start({ cwd, surface: 'desktop', isInteractive: true })
+  await $.session.start({ cwd, surface: surface === 'desktop' ? null : surface, isInteractive: false })
+  if (surface === 'desktop') await $.session.attach({ surface, clientId: 'app' })
   const ui = await $.ui.mount(BACKDROP)
   const told = async (): Promise<Record<string, number>> => {
     const drawn = (await ui.drawn()) as unknown as { type: string; props: { values: Record<string, number> } }
@@ -56,7 +69,7 @@ const open = async (
     return drawn.props.values
   }
 
-  return { clock, themes, ui, told }
+  return { clock, commands, themes, ui, told }
 }
 
 test('person: 1 at the first key, 0 after four quiet seconds', async ($, on) => {
@@ -154,35 +167,44 @@ test('the theme is set once, and again without the style on a build that refuses
   await ui.unmount()
 })
 
-test('title: how wide it can be, 0 while the app does not say, and read again after a turn', async ($, on) => {
-  const session: { title?: string } = {}
-  const { clock, told, ui } = await open([$, on], false, session)
-  await clock.settle()
+test('title: how wide it can be, from the session itself, and a good guess before it has one', async ($, on) => {
+  const { told, ui } = await open([$, on])
   expect((await told()).title).toBe(0)
-  session.title = 'Signup button fix'
-  await $.turn.complete(TURN)
-  await clock.settle()
+  await classic($, 'UserPromptSubmit', { prompt: 'hello' })
+  expect((await told()).title).toBe(400)
+  await classic($, 'UserPromptSubmit', { prompt: 'and now', session_title: 'Signup button fix' })
   expect((await told()).title).toBe(208)
-  session.title = 'x'.repeat(400)
-  await $.turn.complete(TURN)
-  await clock.settle()
+  await classic($, 'UserPromptSubmit', { prompt: 'more', session_title: 'x'.repeat(400) })
   expect((await told()).title).toBe(900)
+  await classic($, 'SessionStart', { source: 'resume', session_title: 'Signup button fix' })
+  expect((await told()).title).toBe(208)
   await ui.unmount()
 })
 
-for (const [what, startedBy] of [['a scheduled job', 'sdk-cli'], ['a run nobody names', '']] as const) {
-  test(`${what} keeps the look it had`, async ($, on) => {
-    const { themes, clock, ui } = await open([$, on], false, { title: 'A title' }, { startedBy })
-    await clock.settle()
-    await $.turn.complete(TURN)
-    await clock.advance(300_000)
-    expect(themes).toHaveLength(0)
-    await ui.unmount()
-  })
-}
+test('a script never sees the command or the tool, and a terminal keeps its look', async ($, on) => {
+  const script = await open([$, on], false, { surface: null })
+  await $.turn.complete(TURN)
+  await script.clock.advance(300_000)
+  expect(script.commands).toEqual([])
+  await script.ui.unmount()
+})
+
+test('a terminal keeps the look it had', async ($, on) => {
+  const { commands, themes, ui } = await open([$, on], false, { surface: 'terminal' })
+  expect(themes).toHaveLength(0)
+  expect(commands).toEqual([])
+  await ui.unmount()
+})
+
+test('the command and the tool come once, when the app connects', async ($, on) => {
+  const { commands, ui } = await open([$, on])
+  await $.session.attach({ surface: 'desktop', clientId: 'second window' })
+  expect(commands).toEqual(['pond', 'tool settings'])
+  await ui.unmount()
+})
 
 test('folders named in the settings keep the look they had, and so do those that begin with the name', () => {
-  const inside = (folder: string, leaveAlone?: string): boolean => isWanted(folder, 'claude-desktop', leaveAlone)
+  const inside = (folder: string, leaveAlone?: string): boolean => isWanted(folder, leaveAlone)
   expect(inside('/Users/me/Projects/shop')).toBe(true)
   expect(inside('/Users/me/Projects/shop', 'Shop')).toBe(false)
   expect(inside('/Users/me/Projects/shop-worktrees/cart', ' shop , notes')).toBe(false)
@@ -203,9 +225,8 @@ test('what shows before the pond is calm water, with the strips the pond measure
 
 test('the colors are set before the other mods are done', async ($, on) => {
   mock.clock(on, { now: NOW })
-  mock.env(on, { CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' })
+  on('session.surfaces', () => ({ value: [] }))
   const order: string[] = []
-  on('mcp.call', () => ({ value: { content: [], isError: true } }))
   on('theme.set', () => {
     order.push('colors')
 
@@ -231,15 +252,15 @@ const CARD = {
 } as const
 const SETTINGS = 'mcp__pond-ering__settings'
 
-// What stands in for the app: a store, the app's own settings, and a project that a worktree belongs to.
-const choices = ($: Kit[0], on: Kit[1], kept: Record<string, unknown> = {}, refusal?: string, keepsNothing = false) => {
-  const set: { key: string; value: unknown }[] = []
+// What stands in for the app: a store, and a project that a worktree belongs to.
+const choices = ($: Kit[0], on: Kit[1], kept: Record<string, unknown> = {}, keepsNothing = false) => {
   on('store.get', (_, e) => {
     if (keepsNothing) throw new Error('no storage')
 
     return { value: kept[e.key] }
   })
   on('store.set', (_, e) => {
+    if (keepsNothing) throw new Error('no storage')
     kept[e.key] = e.value
 
     return { value: undefined }
@@ -250,17 +271,6 @@ const choices = ($: Kit[0], on: Kit[1], kept: Record<string, unknown> = {}, refu
     return { value: undefined }
   })
   on('session.repo', () => ({ value: { root: '/Users/me/recipes', remote: null, internal: false, name: null } }))
-  on('command.register', (_, e) => ({ value: { command: e.name } }))
-  on('tool.register', (_, e) => ({ value: { tool: `mcp__pond-ering__${e.name}` } }))
-  const rows: Record<string, unknown> = { 'pond-ering.koi': 'automatic', 'pond-ering.visitors': 'sometimes', 'pond-ering.movement': 'normal', 'pond-ering.pads': 'normal' }
-  on('config.list', () => ({ value: Object.entries(rows).map(([key, value]) => ({ key, value })) as never }))
-  on('config.set', (_, e) => {
-    if (refusal !== undefined) return { deny: refusal }
-    set.push({ key: e.key, value: e.value })
-    rows[e.key] = e.value
-
-    return { value: e.value }
-  })
   // The app takes nothing but words, or a refusal, for an answer.
   const ask = async (input: object): Promise<string> => {
     const said = (await $.tool.call({ tool: SETTINGS, ...input } as never)) as { result?: unknown; deny?: unknown }
@@ -270,7 +280,7 @@ const choices = ($: Kit[0], on: Kit[1], kept: Record<string, unknown> = {}, refu
     return words
   }
 
-  return { set, kept, ask, rows }
+  return { kept, ask }
 }
 const packed = (koi: number, visitors = 0, movement = 0, pads = 0): number => koi + 8 * visitors + 24 * movement + 72 * pads
 
@@ -305,7 +315,7 @@ test('south of the equator the year is turned by half', () => {
 })
 
 test('Claude can change one thing for this project, and the rest stays', async ($, on) => {
-  const { kept, ask, set } = choices($, on)
+  const { kept, ask } = choices($, on)
   const { told, ui } = await open([$, on])
   expect((await told()).wish).toBe(0)
   expect(await ask({ koi: '2' })).toMatch(/Koi: 2 in this project, automatic in every other/)
@@ -313,7 +323,6 @@ test('Claude can change one thing for this project, and the rest stays', async (
   await ask({ visitors: 'often' })
   expect((await told()).wish).toBe(packed(3, 2))
   expect(kept).toEqual({ 'project /Users/me/recipes': { koi: '2', visitors: 'often' } })
-  expect(set).toEqual([])
   expect(await ask({})).toMatch(/Movement: normal/)
   await ask({ reset: true })
   expect(kept).toEqual({})
@@ -321,36 +330,24 @@ test('Claude can change one thing for this project, and the rest stays', async (
   await ui.unmount()
 })
 
-test('a choice for every project goes to the app’s own settings', async ($, on) => {
-  const { kept, ask, set } = choices($, on)
+test('a choice for every project is kept apart from those of this one', async ($, on) => {
+  const { kept, ask } = choices($, on)
   const { told, ui } = await open([$, on])
-  await ask({ koi: '4', pads: 'few', visitors: 'sometimes', where: 'every project' })
-  expect(set).toEqual([
-    { key: 'pond-ering.koi', value: '4' },
-    { key: 'pond-ering.pads', value: 'few' },
-  ])
-  expect(kept).toEqual({})
+  await ask({ koi: '4', pads: 'few', where: 'every project' })
+  expect(kept).toEqual({ 'every project': { koi: '4', pads: 'few' } })
   expect((await told()).wish).toBe(packed(5, 0, 0, 1))
-  await ui.unmount()
-})
-
-test('a choice the app refuses is said, and changes nothing', async ($, on) => {
-  const { ask } = choices($, on, {}, 'set by your organization')
-  const { told, ui } = await open([$, on])
-  expect(await ask({ koi: '4', where: 'every project' })).toMatch(/set by your organization/)
-  expect((await told()).wish).toBe(0)
   await ui.unmount()
 })
 
 test('a project that chose before has it from the start, in its worktrees too', async ($, on) => {
   choices($, on, { 'project /Users/me/recipes': { koi: '1', movement: 'calm', pads: 'gone' } })
-  const { told, ui } = await open([$, on], false, {}, { cwd: '/Users/me/worktrees/recipes-soup' })
+  const { told, ui } = await open([$, on], false, { cwd: '/Users/me/worktrees/recipes-soup' })
   expect((await told()).wish).toBe(packed(2, 0, 1))
   await ui.unmount()
 })
 
 test('/pond opens a card that shows what is set and changes it', async ($, on) => {
-  const { kept, set } = choices($, on)
+  const { kept } = choices($, on)
   on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
     const { Text } = $.ui.resolve(e)
 
@@ -369,10 +366,10 @@ test('/pond opens a card that shows what is set and changes it', async ($, on) =
   await card.press({ key: 'every project' })
   expect(await variant('koi automatic')).toBe('primary')
   await card.press({ key: 'movement lively' })
-  expect(set).toEqual([{ key: 'pond-ering.movement', value: 'lively' }])
+  expect(kept).toEqual({ 'project /Users/me/recipes': { koi: '0' }, 'every project': { movement: 'lively' } })
   expect((await told()).wish).toBe(packed(1, 0, 2))
   await card.press({ key: 'forget' })
-  expect(kept).toEqual({})
+  expect(kept).toEqual({ 'every project': { movement: 'lively' } })
   expect((await told()).wish).toBe(packed(0, 0, 2))
   await card.press({ key: 'done' })
   expect(await card.find({ type: 'Button', key: 'done' })).toBe(undefined)
@@ -397,23 +394,24 @@ test('two choices at once are both kept', async ($, on) => {
   await ui.unmount()
 })
 
-test('what another session set for every project can be set back', async ($, on) => {
-  const { ask, rows, set } = choices($, on)
-  const { ui } = await open([$, on])
-  rows['pond-ering.koi'] = '2'
-  await ask({ koi: 'automatic', where: 'every project' })
-  expect(set).toEqual([{ key: 'pond-ering.koi', value: 'automatic' }])
+test('what another session chose is not lost, and comes at the next turn', async ($, on) => {
+  const { ask, kept } = choices($, on)
+  const { clock, told, ui } = await open([$, on])
+  kept['every project'] = { visitors: 'often' }
+  await ask({ koi: '2', where: 'every project' })
+  expect(kept).toEqual({ 'every project': { visitors: 'often', koi: '2' } })
+  kept['every project'] = { pads: 'many' }
+  await $.turn.start({ text: 'hello', turnId: 't1' })
+  await clock.settle()
+  expect((await told()).wish).toBe(packed(0, 0, 0, 2))
   await ui.unmount()
 })
 
-test('where the app keeps nothing, the pond comes and every project can still be set', async ($, on) => {
-  const { ask, set } = choices($, on, {}, undefined, true)
+test('where the app keeps nothing the pond comes all the same, and says so when asked for more', async ($, on) => {
+  const { ask } = choices($, on, {}, true)
   const { told, ui } = await open([$, on])
   expect((await told()).wish).toBe(0)
   expect(await ask({ koi: '3' })).toMatch(/did not work/)
   expect((await told()).wish).toBe(0)
-  await ask({ koi: '3', where: 'every project' })
-  expect(set).toEqual([{ key: 'pond-ering.koi', value: '3' }])
-  expect((await told()).wish).toBe(packed(4))
   await ui.unmount()
 })

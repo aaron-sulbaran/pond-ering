@@ -1,56 +1,14 @@
 // The app's own colors around the pond, and the shape of the person's messages.
-import type { ThemeColors, ThemeSetArgs, ThemeStyle } from 'claude-code'
+import type { ThemeSetArgs, ThemeStyle } from 'claude-code'
 
-import { makeColors } from './make-colors.js'
+import { COLORS } from './colors'
 
 export const SCENE = 'pond-ering'
-
-// The page is the pond's own deep water, so the words' ground and the panels are one color. Every surface sits a step from
-// it: by night #161a39 up to #242a54, by day #c4d9e4 up to #deeaf0. The main text is 11 to 1 or better on all of them.
-const { theme, problems } = makeColors({
-  label: 'Pond-ering',
-  // Water, a koi's red, a lily pad, a golden koi, and dusk.
-  roles: { accent: '#3f7fae', danger: '#d9482f', success: '#3f8b6e', warning: '#c98a2b', pro: '#7a74c4' },
-  light: {
-    gray: {
-      anchors: {
-        'surface-0': '#c4d9e4',
-        'surface-1': '#d3e3eb',
-        'surface-2': '#deeaf0',
-        'text-primary': '#0f1e32',
-        'text-secondary': '#22354c',
-        'text-muted': '#33485f',
-      },
-    },
-  },
-  dark: {
-    gray: {
-      anchors: {
-        'surface-0': '#161a39',
-        'surface-1': '#1d2247',
-        'surface-2': '#20264d',
-        'surface-3': '#242a54',
-        'text-primary': '#e4e7f2',
-        'text-secondary': '#c6cce4',
-        'text-muted': '#a6aed0',
-      },
-    },
-  },
-})
-export const unpainted = problems.find(line => line.startsWith("Desktop won't paint"))
-
-const colors: ThemeColors = {
-  ...theme,
-  inputs: {
-    light: { ...theme.inputs.light, 'bg-user-message': '#a7c6d9', 'text-user-message': '#0f1e32' },
-    dark: { ...theme.inputs.dark, 'bg-user-message': '#2a3164', 'text-user-message': '#e4e7f2' },
-  },
-}
 
 // No blur, or the art behind a panel would smear. Half opaque: behind the session list and other panes there is only calm
 // water, and three tenths is where the faintest text reaches 4.5 to 1 on the darkest of it by day. The rest is margin, so
 // that a panel's main text can still be read if a koi strays behind it.
-export const LOOK: ThemeSetArgs = { colors, backdrop: { scene: SCENE, glass: { blur: 0, opacity: 0.5 } } }
+export const LOOK: ThemeSetArgs = { colors: COLORS, backdrop: { scene: SCENE, glass: { blur: 0, opacity: 0.5 } } }
 
 // A message is a bubble with stepped corners, and one small pad is moored at its lower left, tucked under its edge. Four
 // points are one art pixel. The drawing is cut in nine: both ornaments sit in corners, so they never stretch, and the two
