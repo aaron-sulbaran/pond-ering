@@ -183,6 +183,16 @@ async function arrive($: EngineInterface): Promise<void> {
   isInApp = true
   stir($)
   redraw($)
+  try {
+    await offer($)
+  } catch (error) {
+    // The next time the app connects it is tried again.
+    isInApp = false
+    $.ui.log(String(error))
+  }
+}
+
+async function offer($: EngineInterface): Promise<void> {
   await $.command.register({ name: 'pond', description: 'Choose how many koi, visitors and lily pads the pond has', immediate: true })
   await $.tool.register({
     name: 'settings',
@@ -224,7 +234,7 @@ export const register: Register = (on, options) => {
     }
     const started = await next(e)
     // Where the mod is loaded anew in the middle of a session the app is here already.
-    if ((await $.session.surfaces()).includes('desktop')) await arrive($).catch((reason: unknown) => $.ui.log(String(reason)))
+    if ((await $.session.surfaces()).includes('desktop')) await arrive($)
     // What the app said before this point was only noted.
     redraw($)
 
@@ -233,7 +243,7 @@ export const register: Register = (on, options) => {
 
   // The desktop app has connected.
   on('session.attach', { surface: 'desktop' }, async ($, e, next) => {
-    await arrive($).catch((reason: unknown) => $.ui.log(String(reason)))
+    await arrive($)
 
     return next(e)
   })
@@ -301,10 +311,16 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  // A resumed session has its title from the start.
+  // A resumed session has its title from the start, and a cleared one begins anew.
   on('classic.SessionStart', ($, e, next) => {
-    if (e.session_title !== undefined) title = titleWidth(e.session_title)
-    redraw($)
+    if (e.source !== 'compact') {
+      hasEnded = false
+      isAsked = false
+      isRunning = false
+      title = e.session_title === undefined ? 0 : titleWidth(e.session_title)
+      stir($)
+      redraw($)
+    }
 
     return next(e)
   })
@@ -360,7 +376,8 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'pond' }, async $ => {
+  on('command.run', { command: 'pond' }, async ($, e, next) => {
+    if (!isInApp) return next(e)
     await readChoices($).catch((reason: unknown) => $.ui.log(String(reason)))
     isCardOpen = true
     redraw($)

@@ -59,7 +59,7 @@ It runs on your computer, makes no network calls and has no server of its own. A
 ![A drawing of the window that shows the five things the mod looks at](media/see-day.png)
 
 - **That you're typing, and that you sent a message.** The app hands every mod that asks the words as well. This one never looks at them.
-- **How long the session's title is**, so that the water can start beside it. The title comes with each message you send. The mod counts its letters and forgets it.
+- **How long the session's title is**, so that the water can start beside it. The title comes when a session starts and with each message you send. The mod counts its letters and forgets it.
 - **Where your cursor is and when you click**, so that a koi can come.
 - **When a turn starts and ends**, and when Claude is waiting for you.
 - **How wide the chat is, where the message box stands and how big the window is**, so that the water stops where your words begin, and whether the app is light or dark.
@@ -75,10 +75,11 @@ It makes no network calls and sends nothing anywhere. It runs no commands and no
 
 | In the code | What it's for |
 | --- | --- |
-| `session.start`, `session.attach` | Sets the look, and adds `/pond` and the tool once the desktop app shows the session. A script's session gets neither. |
-| `prompt.edit`, `classic.UserPromptSubmit`, `turn.start`, `turn.complete`, `session.state` | Tells the pond that you're typing, that Claude is working, or that it's your turn. Each of them passes on what it hears unchanged. |
+| `session.start`, `session.attach` | Sets the look and reads your choices, and adds `/pond` and the tool once the desktop app shows the session. A script's session gets the colors, which nothing there draws, but not the command or the tool. |
+| `prompt.edit`, `classic.UserPromptSubmit`, `turn.start`, `turn.complete`, `session.state` | Tells the pond that you're typing, that Claude is working, or that it's your turn. Each of them passes on what it hears unchanged. At the start of a turn the mod also reads your choices again, in case another session changed them. |
 | `classic.SessionStart`, `classic.UserPromptSubmit` | The length of the session's title. |
 | `ui.render` | Draws the pond and the card that `/pond` opens. For the space beside the message box it draws nothing and only reads how wide the chat is. |
+| `command.run` | Opens the card when you type `/pond`. |
 | `tool.call` | Answers the mod's own tool, `mcp__pond-ering__settings`, and hears no other. |
 | `$.store` | Keeps what you chose: how many koi, visitors, movement and lily pads. |
 | `$.session.repo` | Finds the project's folder, so that its worktrees share its choices. |
@@ -96,7 +97,7 @@ It makes no network calls and sends nothing anywhere. It runs no commands and no
 
 **It uses too much battery.** Any moving background makes the app redraw all the time while you look at it. Type `/pond` and choose Still.
 
-**You have an older version.** If you installed it with the command above, run this in a terminal and start a new session. If you got it from Anthropic's directory, updates come from there.
+**You have an older version.** If you installed it with the command above, run this in a terminal and start a new session. If you got it from Anthropic's directory, updates come from there. Version 1.3.0 keeps choices for every project in a new place, so please make those once more.
 
 ```
 claude plugin update pond-ering@pond-ering

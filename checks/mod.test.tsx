@@ -196,6 +196,19 @@ test('a terminal keeps the look it had', async ($, on) => {
   await ui.unmount()
 })
 
+test('a cleared session begins anew, and a resumed one has its title', async ($, on) => {
+  const { told, ui } = await open([$, on])
+  await classic($, 'UserPromptSubmit', { prompt: 'hello', session_title: 'Signup button fix' })
+  await $.turn.complete(TURN)
+  expect((await told()).waiting).toBe(1)
+  await classic($, 'SessionStart', { source: 'compact' })
+  expect((await told()).title).toBe(208)
+  await classic($, 'SessionStart', { source: 'clear' })
+  expect((await told()).waiting).toBe(0)
+  expect((await told()).title).toBe(0)
+  await ui.unmount()
+})
+
 test('the command and the tool come once, when the app connects', async ($, on) => {
   const { commands, ui } = await open([$, on])
   await $.session.attach({ surface: 'desktop', clientId: 'second window' })

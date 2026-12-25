@@ -261,8 +261,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   // 0 not running, or cleared by the app, 1 running and told nothing yet, 2 laid out.
   const had = first ? 0 : b1.y
   const isGiven = composer.z - composer.x > 0.001
-  // A told number closes in on its new value over a second or so, by the same share of what is left each time, so one step
-  // already says where it is going.
+  // A told number closes in on its new value by the same share each time, so one step already says where it is going.
   const goalOf = (now: number, was: number): number => (had < 0.5 ? now : clamp(round(was + (now - was) / (1 - exp(-max(dt, 0.001) / 0.3))), 0, 1023))
   const chat = goalOf(told.chat, k0.x)
   const letters = goalOf(told.letters, k0.y)
@@ -283,15 +282,16 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     const from = middle - wide / 2
     const to = screen - from - wide
     const stops = (isStop(from, usual0) ? 1 : 0) + (isStop(to, RAIL) ? 1 : 0)
-    // In the middle between two usual sides it is right, however wide the app makes it.
-    return from < -10 || to < -10 || (stops < 1.5 && abs(boxWide - boxIn(wide)) > 14) ? 0 : 1 + stops
+    // It has to be as wide as measured, or as wide as the letters in it say.
+    const counted = letters > 10 ? ((letters + 0.5) * wide) / (chat + 0.5) : stops > 1.5 ? boxWide : boxIn(wide)
+    return from < -10 || to < -10 || min(abs(boxWide - boxIn(wide)), abs(boxWide - counted)) > 14 ? 0 : 1 + stops
   }
   // Letters may get wider one day. The box says how wide they are, coarsely.
   const byLetters = isGiven && letters > 40 ? boxWide / (letters + 0.5) : 0
   const isOther = byLetters > 4 && byLetters < 16 && fits((chat + 0.5) * (abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER)) > 2.5
   const letter = !isOther ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
   const unit = clamp(size.x / max(screen, 1), 0.2, 1) / CELL
-  // Never wider than the window, which it can seem to be while that is made smaller.
+  // Never wider than the window.
   const pane = min((chat + 0.5) * letter, screen)
   // The letters in the box say how wide it is too. The wider answer leaves the words more room.
   const byCount = letters > 10 ? min((letters + 0.5) * letter, pane - 8) : 0
