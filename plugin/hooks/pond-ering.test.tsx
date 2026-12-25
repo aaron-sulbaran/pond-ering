@@ -3,6 +3,7 @@ import type { TestBody } from 'claude-code/testing'
 
 import { STILL } from './still'
 import { isWanted } from './where'
+import { readWishes, wishOf } from './wishes'
 
 const NOW = new Date(2026, 11, 24, 9).getTime()
 const BACKDROP = {
@@ -212,4 +213,183 @@ test('the colors are set before the other mods are done', async ($, on) => {
   })
   await $.session.start({ cwd: '/Users/me/Notes', source: 'startup' } as never)
   expect(order).toEqual(['colors', 'the others'])
+})
+
+// ---- what people can choose ----
+
+const CARD = {
+  plugin: 'pond-ering',
+  surface: 'desktop',
+  component: 'AbovePrompt',
+  requestId: 'abovePrompt',
+  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 20, bodyColumns: 100, scroll: { offset: 0, bodyRows: 20 }, view: {} },
+} as const
+const SETTINGS = 'mcp__pond-ering__settings'
+
+// What stands in for the app: a store, the app's own settings, and a project that a worktree belongs to.
+const choices = ($: Kit[0], on: Kit[1], kept: Record<string, unknown> = {}, refusal?: string, keepsNothing = false) => {
+  const set: { key: string; value: unknown }[] = []
+  on('store.get', (_, e) => {
+    if (keepsNothing) throw new Error('no storage')
+
+    return { value: kept[e.key] }
+  })
+  on('store.set', (_, e) => {
+    kept[e.key] = e.value
+
+    return { value: undefined }
+  })
+  on('store.delete', (_, e) => {
+    delete kept[e.key]
+
+    return { value: undefined }
+  })
+  on('session.repo', () => ({ value: { root: '/Users/me/recipes', remote: null, internal: false, name: null } }))
+  on('command.register', (_, e) => ({ value: { command: e.name } }))
+  on('tool.register', (_, e) => ({ value: { tool: `mcp__pond-ering__${e.name}` } }))
+  const rows: Record<string, unknown> = { 'pond-ering.koi': 'automatic', 'pond-ering.visitors': 'sometimes', 'pond-ering.movement': 'normal', 'pond-ering.pads': 'normal' }
+  on('config.list', () => ({ value: Object.entries(rows).map(([key, value]) => ({ key, value })) as never }))
+  on('config.set', (_, e) => {
+    if (refusal !== undefined) return { deny: refusal }
+    set.push({ key: e.key, value: e.value })
+    rows[e.key] = e.value
+
+    return { value: e.value }
+  })
+  // The app takes nothing but words, or a refusal, for an answer.
+  const ask = async (input: object): Promise<string> => {
+    const said = (await $.tool.call({ tool: SETTINGS, ...input } as never)) as { result?: unknown; deny?: unknown }
+    const words = said.result ?? said.deny
+    if (typeof words !== 'string') throw new Error(`not words: ${JSON.stringify(said)}`)
+
+    return words
+  }
+
+  return { set, kept, ask, rows }
+}
+const packed = (koi: number, visitors = 0, movement = 0, pads = 0): number => koi + 8 * visitors + 24 * movement + 72 * pads
+
+test('nothing chosen is the pond as it was, and what cannot be chosen counts for nothing', () => {
+  expect(wishOf({})).toBe(0)
+  expect(wishOf({ koi: 'automatic', visitors: 'sometimes', movement: 'normal', pads: 'normal' })).toBe(0)
+  expect(wishOf({ koi: '0' })).toBe(packed(1))
+  expect(wishOf({ koi: 6, visitors: 'often', movement: 'lively', pads: 'many' })).toBe(packed(7, 2, 2, 2))
+  expect(wishOf({ koi: ' 3 ', visitors: 'None', movement: 'calm', pads: 'few' })).toBe(packed(4, 1, 1, 1))
+  expect(wishOf({ koi: '99', visitors: 'always', movement: 3, pads: null })).toBe(0)
+  expect(readWishes('koi')).toEqual({})
+  expect(readWishes(null)).toEqual({})
+})
+
+test('Claude can change one thing for this project, and the rest stays', async ($, on) => {
+  const { kept, ask, set } = choices($, on)
+  const { told, ui } = await open([$, on])
+  expect((await told()).wish).toBe(0)
+  expect(await ask({ koi: '2' })).toMatch(/Koi: 2 in this project, automatic in every other/)
+  expect((await told()).wish).toBe(packed(3))
+  await ask({ visitors: 'often' })
+  expect((await told()).wish).toBe(packed(3, 2))
+  expect(kept).toEqual({ 'project /Users/me/recipes': { koi: '2', visitors: 'often' } })
+  expect(set).toEqual([])
+  expect(await ask({})).toMatch(/Movement: normal/)
+  await ask({ reset: true })
+  expect(kept).toEqual({})
+  expect((await told()).wish).toBe(0)
+  await ui.unmount()
+})
+
+test('a choice for every project goes to the app’s own settings', async ($, on) => {
+  const { kept, ask, set } = choices($, on)
+  const { told, ui } = await open([$, on])
+  await ask({ koi: '4', pads: 'few', visitors: 'sometimes', where: 'every project' })
+  expect(set).toEqual([
+    { key: 'pond-ering.koi', value: '4' },
+    { key: 'pond-ering.pads', value: 'few' },
+  ])
+  expect(kept).toEqual({})
+  expect((await told()).wish).toBe(packed(5, 0, 0, 1))
+  await ui.unmount()
+})
+
+test('a choice the app refuses is said, and changes nothing', async ($, on) => {
+  const { ask } = choices($, on, {}, 'set by your organization')
+  const { told, ui } = await open([$, on])
+  expect(await ask({ koi: '4', where: 'every project' })).toMatch(/set by your organization/)
+  expect((await told()).wish).toBe(0)
+  await ui.unmount()
+})
+
+test('a project that chose before has it from the start, in its worktrees too', async ($, on) => {
+  choices($, on, { 'project /Users/me/recipes': { koi: '1', movement: 'calm', pads: 'gone' } })
+  const { told, ui } = await open([$, on], false, {}, { cwd: '/Users/me/worktrees/recipes-soup' })
+  expect((await told()).wish).toBe(packed(2, 0, 1))
+  await ui.unmount()
+})
+
+test('/pond opens a card that shows what is set and changes it', async ($, on) => {
+  const { kept, set } = choices($, on)
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+
+    return <Text>nothing of the pond</Text>
+  })
+  const { told, ui } = await open([$, on])
+  const card = await $.ui.mount(CARD)
+  const variant = async (key: string): Promise<unknown> => (await card.find({ type: 'Button', key }))?.props['variant']
+  expect(await card.find({ type: 'Button', key: 'done' })).toBe(undefined)
+  await $.command.run({ command: 'pond', args: '' } as never)
+  expect(await variant('koi automatic')).toBe('primary')
+  await card.press({ key: 'koi 0' })
+  expect(await variant('koi 0')).toBe('primary')
+  expect(await variant('koi automatic')).toBe('secondary')
+  expect((await told()).wish).toBe(packed(1))
+  await card.press({ key: 'every project' })
+  expect(await variant('koi automatic')).toBe('primary')
+  await card.press({ key: 'movement lively' })
+  expect(set).toEqual([{ key: 'pond-ering.movement', value: 'lively' }])
+  expect((await told()).wish).toBe(packed(1, 0, 2))
+  await card.press({ key: 'forget' })
+  expect(kept).toEqual({})
+  expect((await told()).wish).toBe(packed(0, 0, 2))
+  await card.press({ key: 'done' })
+  expect(await card.find({ type: 'Button', key: 'done' })).toBe(undefined)
+  await card.unmount()
+  await ui.unmount()
+})
+
+test('a choice for every project says so where this one has its own', async ($, on) => {
+  const { ask } = choices($, on, { 'project /Users/me/recipes': { koi: '2' } })
+  const { told, ui } = await open([$, on])
+  expect(await ask({ koi: '5', where: 'every project' })).toMatch(/Koi: 2 in this project, 5 in every other/)
+  expect((await told()).wish).toBe(packed(3))
+  await ui.unmount()
+})
+
+test('two choices at once are both kept', async ($, on) => {
+  const { ask, kept } = choices($, on)
+  const { told, ui } = await open([$, on])
+  await Promise.all([ask({ koi: '2' }), ask({ visitors: 'often' })])
+  expect(kept).toEqual({ 'project /Users/me/recipes': { koi: '2', visitors: 'often' } })
+  expect((await told()).wish).toBe(packed(3, 2))
+  await ui.unmount()
+})
+
+test('what another session set for every project can be set back', async ($, on) => {
+  const { ask, rows, set } = choices($, on)
+  const { ui } = await open([$, on])
+  rows['pond-ering.koi'] = '2'
+  await ask({ koi: 'automatic', where: 'every project' })
+  expect(set).toEqual([{ key: 'pond-ering.koi', value: 'automatic' }])
+  await ui.unmount()
+})
+
+test('where the app keeps nothing, the pond comes and every project can still be set', async ($, on) => {
+  const { ask, set } = choices($, on, {}, undefined, true)
+  const { told, ui } = await open([$, on])
+  expect((await told()).wish).toBe(0)
+  expect(await ask({ koi: '3' })).toMatch(/did not work/)
+  expect((await told()).wish).toBe(0)
+  await ask({ koi: '3', where: 'every project' })
+  expect(set).toEqual([{ key: 'pond-ering.koi', value: '3' }])
+  expect((await told()).wish).toBe(packed(4))
+  await ui.unmount()
 })

@@ -31,3 +31,8 @@ svg.i { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-widt
 /* The app's own look, for a folder that is left alone. */
 .plain { --ground: #262624; --list: #1f1e1d; --box: #30302e; --edge: #4a4a47; --bub: #141413; --hair: #3a3a37; --word: #f5f4ef; --faint: #8f8d86; --sel: #34332f } .day .plain { --ground: #faf9f5; --list: #f0eee6; --box: #fff; --edge: #d3d0c5; --bub: #e8e5da; --hair: #dedbd0; --word: #1f1e1d; --faint: #8f8d86; --sel: #e3e0d5 }
 .plain .chat .mine { background: var(--bub); border-radius: 12px }
+.choices { position: absolute; z-index: 3; box-sizing: border-box; padding: 12px 14px 14px; border-radius: 12px; background: color-mix(in srgb, var(--word) 7%, var(--ground)) }
+.choices .groups { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-bottom: 14px }
+.choices h6 { margin: 0 0 6px; font: 400 14px/18px 'Albert Sans'; color: var(--soft) }
+.choices b { display: inline-block; margin-right: 8px; padding: 0 11px; border-radius: 7px; background: color-mix(in srgb, var(--word) 9%, transparent); font: 400 14px/27px 'Albert Sans'; color: var(--word) }
+.choices b.on { background: var(--word); color: var(--ground); font-weight: 500 }

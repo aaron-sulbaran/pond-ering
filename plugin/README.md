@@ -22,6 +22,19 @@ claude plugin install pond-ering --marketplace aaron-sulbaran/pond-ering
 
 Then start a new session in the desktop app. It shows in the Code tab. Your terminal stays as it is.
 
+## Make it yours
+
+Type `/pond` and change it while you watch. Or tell Claude, in your own words: "only two koi in this project", or "I want more visitors".
+
+| | You can have | By itself |
+| --- | --- | --- |
+| **Koi** | 0 to 6, or as many as fit | as many as fit |
+| **Visitors** | none, sometimes, often | sometimes |
+| **Movement** | calm, normal, lively | normal |
+| **Lily pads** | few, normal, many | normal |
+
+A choice holds for the project you're in, or for every project if you say so. You get the koi you ask for as far as they fit beside the chat. If your computer gets busy, some still leave for a while.
+
 ## Good to know
 
 - It has a day and a night, for the app's light and dark mode. At night the moon on the water has the shape of the real one.
@@ -29,11 +42,11 @@ Then start a new session in the desktop app. It shows in the Code tab. Your term
 - The koi settle down while you type. When your computer is busy, a few of them leave and come back later.
 - If you've asked your system for less motion, you get calm water and nothing moves. You get the same while a session opens, or if the app decides that the pond is too much for your computer.
 - A session has one theme at a time. If another theme is set after this one, that one shows.
-- The one setting, "Folders to leave alone", keeps the app's own look in the folders you name, with commas between them. A name also covers folders that begin with it.
+- One more option, "Folders to leave alone", keeps the app's own look in the folders you name, with commas between them. A name also covers folders that begin with it.
 
 ## What it can see
 
-It runs on your computer, keeps nothing and sends nothing anywhere. This is all it looks at:
+It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at:
 
 ![A drawing of the window that shows the five things the mod looks at](media/see-day.png)
 
@@ -41,11 +54,13 @@ It runs on your computer, keeps nothing and sends nothing anywhere. This is all 
 - **When a turn starts and ends**, and when Claude is waiting for you.
 - **How wide the chat is**, so that the water stops where your words begin.
 - **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words.
-- **The session's folder**, for the one setting, and whether the desktop app started it.
+- **The session's folder and the repository it's in**, so a project can have choices of its own, and whether the desktop app started it.
+- **What you chose.** That is the only thing it keeps, on your computer, with the path of the project it's for.
+- **What you tell Claude about the pond.** So that Claude can change it, the mod gives Claude a small tool. Its description and your pond choices are part of the conversation, like any other tool.
 
 ## If something looks wrong
 
-Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it.
+Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. So far it has only run on a Mac.
 
 ## Credits
 

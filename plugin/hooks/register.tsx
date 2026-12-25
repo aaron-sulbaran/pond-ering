@@ -2,6 +2,7 @@
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
 import { LOOK, SCENE, STYLE, unpainted } from './look'
+import { offerMenu, startMenu, wishNow } from './menu'
 import { STILL } from './still'
 import { isWanted } from './where'
 
@@ -90,11 +91,14 @@ const readTitle = async ($: EngineInterface): Promise<void> => {
 export const register: Register = (on, options) => {
   const leaveAlone = typeof options.leave_alone === 'string' ? options.leave_alone : ''
 
+  offerMenu(on, options)
+
   on('session.start', async ($, e, next) => {
     isOn = isWanted(e.cwd, await $.env.get('CLAUDE_CODE_ENTRYPOINT').catch(() => undefined), leaveAlone)
     if (!isOn) return next(e)
     // Before the other mods, which may take a while: until this is set the session shows the app's own look.
     await readSky($)
+    await startMenu($, e.cwd).catch((reason: unknown) => $.ui.log(String(reason)))
     try {
       await $.theme.set({ ...LOOK, style: STYLE })
     } catch (error) {
@@ -112,13 +116,14 @@ export const register: Register = (on, options) => {
     return started
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
     if (e.props.scene !== SCENE) return next(e)
     const { Shader, Svg } = $.ui.resolve(e)
     const still = <Svg source={STILL} alt={ALT} />
     // An older app has no Shader in its table. Then there is calm water, in the pond's colors.
     if (Shader === undefined) return still
+    const wish = await wishNow($)
 
     return (
       <Shader
@@ -131,6 +136,7 @@ export const register: Register = (on, options) => {
           moon,
           date,
           title,
+          wish,
         }}
       >
         {still}

@@ -3,24 +3,7 @@
 // Units: art pixels ("cells", 4 points square). x runs right and y runs DOWN from the top of the window.
 // The shader's own y runs up, so each drawing pass turns its rows over once, in rowOf.
 //
-// Passes, in order:
-//   hub     16 x 3, float. Row 0 is the layout, worked out from the message box. Row 1 is what the pond knows and what it
-//           asks for this frame. Row 2 is presses, crumbs and the hand's stroke. The columns are listed above the pass.
-//   calm    one texel an art pixel. How deep the water lies there, and on which sides of it the words' calm water begins.
-//   guest   9 x 1, float. Who is visiting, one at a time: a school of fry, a frog, rain, and the rest.
-//   koi     26 x 8, float. Seven that live here at most and one guest, a row each.
-//   drops   14 x 2, float. Everything that touches the surface this frame, but for the hand.
-//   stir    one texel an art pixel, float. How far all of that, and the hand's stroke, press the water down.
-//   swell   the same, twice a frame: the surface itself, how high it stands and how fast it moves.
-//   pads    56 x 4, float. Every pad's home, drift, place on the grid and look.
-//   spine   35 x 8. The held pose with its swimming wave: x, y from the held place and the direction to the nose.
-//   parts   10 x 8. Fins, eyes, whiskers, bounds and drawing order.
-//   fish    576 x 72. Each koi drawn once, in a tile of its own: color number and whether it throws a shadow.
-//   ink     every color for this moment between night and day, one texel each.
-//   stage   one texel an art pixel: whatever lies on or in the water, painted back to front by one draw.
-//   lily    the same for the pads.
-//   art     one texel an art pixel: the finished pixel art, words' ground and all.
-//   view    the picture: the art with hard edges at any sharpness.
+// The passes, the drawings and the colors are listed in checks/POND.md of the project. This file is near the most the app takes.
 import {
   PI, abs, atan, buffer, clamp, composer, cos, dt, exp, first, floor, frame, int, max, min, mix, mod, picture, pointers,
   pow, res, scene, shader, shapes, sin, size, smoothstep, sqrt, step, table, tanh, time, turn, signed, unsigned, values, vec2,
@@ -46,8 +29,9 @@ const NEVER = 1000000
 // many letters wide the chat is with the empty room on both sides of it, and letters how many the message box is, or 0 when
 // nobody knows. moon: 0 new, 0.5 full. date:
 // the day of the year, which gives the season, the cast and where everything lies. title: how far the session's title goes, in
-// points, or 0 when nobody knows. For checking, 1001 to 1014 calls that visitor and 1015 the low wave.
-const told = values({ person: [-1, 1], waiting: [0, 1], chat: [0, 1023], letters: [0, 1023], moon: [0, 1], date: [0, 366], title: [0, 1023] })
+// points, or 0 when nobody knows. For checking, 1001 to 1014 calls that visitor and 1015 the low wave. wish: what the person
+// chose, packed by wishes.ts and read by wishNow, or 0 for the pond as it is by itself.
+const told = values({ person: [-1, 1], waiting: [0, 1], chat: [0, 1023], letters: [0, 1023], moon: [0, 1], date: [0, 366], title: [0, 1023], wish: [0, 1023] })
 
 // <data>
 const RABBIT = 98
@@ -58,7 +42,6 @@ const TURTLES = 170
 const DUCKS = 202
 const MAPLE = 219
 const PETAL = 222
-// Where each list starts in DATA: MARKS 0, PROFILE 33, RAFTS 44, LOTUS0 70, LOTUS1 85, LOTUS2 93, RABBIT 98, FROG 118, FROGLEAP 129, DRAGONFLY 144, DRAGONFLYDOWN 155, MOTH 166, MOTHB 168, TURTLE 170, TURTLEB 186, DUCK 202, LEAF 219, PETALA 222.
 const DATA = table([
   0x348db091, 0x2a6518c8, 0x3c98dd63, 0x48c199b8, 0x328e5a17, 0x1e5c71f4, 0x56711afd, 0x3c4a5b2f, 0x2a7a08a0, 0x246560d7, 0x32acc97c, 0x2a6561c7,
   0x32ae622b, 0x2851c26c, 0x5079070c, 0x5a4a0b98, 0x3285909e, 0x32896096, 0x225de8cd, 0x3ea23972, 0x328da5c2, 0x42b4f258, 0x3c65ce9e, 0x785dbb70,
@@ -80,7 +63,7 @@ const DATA = table([
   73, 0x49309, 0x924b6c0, 0xb600001, 0x8002249, 0x449200, 0x9240240, 0x8249249, 0x9252489, 0x9251209, 0x921124a, 0x225124a,
   0xa491280, 0x12400011, 9362, 0x8208200, 0x11211249, 0x400440, 0x11009,
 ], 'int')
-// Every color by night and by day: 0 to 4 water, then 5 shade, 6 sky, 7 skyDim, 8 ripple, 9 veil, 10 white, 11 whiteShade, 12 whiteLight, 13 red, 14 redShade, 15 redLight, 16 ink, 17 inkShade, 18 inkLight, 19 gold, 20 goldShade, 21 goldLight, 22 slate, 23 slateShade, 24 slateLight, 25 tea, 26 teaShade, 27 teaLight, 28 fin, 29 finTip, 30 padRim, 31 padDark, 32 petal, 33 petalShade, 34 petalDeep, 35 heart, 36 to 38 pads, from 39 the visitors' n g G l k b B h w W W w q s S k t T y Y o k r R e o m M a A.
+// Every color by night and by day.
 const COLORS = table([
   [0x181d42, 0x74a9cb], [0x1d234c, 0x7eb0d0], [0x252c5b, 0x90bfda], [0x2f386c, 0xa4cde3], [0x46528c, 0xbddcea], [0x121531, 0x5d93b9],
   [0xaeb9e2, 0xdcebf2], [0x8490c6, 0xb9d6e5], [0x4a5796, 0xb4d5e6], [0x161a39, 0xc4d9e4], [0xe6e9f4, 0xf8fafa], [0xaab3d6, 0xbccee1],
@@ -185,6 +168,12 @@ const titleEnd = (chatL: number, chatR: number, openL: number, unit: number): nu
   if (told.title < 0.5 || told.title > 1000 || end > chatR - LANE) return 0
   return abs(end - chatL) < LANE ? chatL + LANE : end
 }
+// What the person chose. Koi: 0 as many as fit, else one more than they want. The others are 0 for the usual, and then
+// visitors 1 none, 2 often. Movement 1 calm, 2 lively. Pads 1 few, 2 many.
+const wishNow = (): number => hub.at(vec2(3, 0)).x
+const visitsNow = (): number => mod(floor(wishNow() / 8), 3)
+const moveNow = (): number => mod(floor(wishNow() / 24), 3)
+const padsNow = (): number => floor(wishNow() / 72)
 // What lies at a place, 0 open water, 2 the line, 3 calm water, out of three columns of the layout. The calm water the words lie
 // on is made of blocks with straight sides: the chat, one column from top to bottom and a little wider than the words, and the
 // title and the app's buttons above it. Where there are no words there is no calm water.
@@ -293,6 +282,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const goalOf = (now: number, was: number): number => (had < 0.5 ? now : clamp(round(was + (now - was) / (1 - exp(-max(dt, 0.001) / 0.3))), 0, 1023))
   const chat = goalOf(told.chat, k0.x)
   const letters = goalOf(told.letters, k0.y)
+  const wish = goalOf(told.wish, hub.at(vec2(3, 0)).y)
   const isSized = chat > 20
   // Without the strip the message box has to do, whose width is known. In a smaller window a point is a point.
   const isBig = size.x * size.y > 1420000
@@ -388,7 +378,8 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const bare = openR + 11 - zrL
   const moonX = round(hasR ? openR - min(bare / 2, 64) : openR - 3)
   const moonY = round(H * 0.3)
-  const moonR = round(hasR ? clamp(bare * 0.16, 5, bare > 130 ? 14 : 10.4) : 7)
+  // A strip too thin for it would show a gray block instead.
+  const moonR = round(hasR ? clamp(bare * 0.16, 5, bare > 130 ? 14 : 10.4) : right < 9 ? 0 : 7)
   const roomL = hasL ? min(3, ((zl.y - zl.x) * H) / 9916) : 0
   const roomR = hasR ? min(3, ((zr.y - zr.x) * H) / 9916) : 0
   // A few koi are always here. More keep them company while the computer has room to spare, which shows in its frames: they come
@@ -399,13 +390,17 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const late = anew ? 0 : late0 + ((dt > 0.042 ? 1 : 0) - late0) * (1 - exp(-tick / 6))
   const company = anew ? 1 : clamp(hub.at(vec2(12, 2)).w + (late > 0.4 ? -tick / 45 : late < 0.15 ? tick / 90 : 0), 0, 1)
   const room = roomL + roomR
-  const count = round(mix(clamp(round(0.4 + room * 0.75), 1, 5), clamp(round(min(1 + room * 3, 2.2 + room * 1.35)), 1, LIVE), company))
+  // Somebody who asks for a number gets it, as far as they fit and the computer keeps up.
+  const wanted = mod(wish, 8) - 1
+  const always = clamp(round(0.4 + room * 0.75), 1, 5)
+  const most = clamp(round(min(1 + room * 3, 2.2 + room * 1.35)), 1, LIVE)
+  const count = wanted < -0.5 ? round(mix(always, most, company)) : round(mix(min(always, wanted), min(room > 0.1 ? clamp(round(2 + room * 3), 1, LIVE) : 1, wanted), company))
   const canCall = max(left, right) >= 12
   if (row < 0.5) {
     if (c < 0.5) return vec4(W, H, l, r)
     if (c < 1.5) return vec4(top, openL, openR, isNarrow ? 1 : 0)
     if (c < 2.5) return vec4(q0, q1, 0, zones)
-    if (c < 3.5) return vec4(0, 0, count, canCall ? 1 : 0)
+    if (c < 3.5) return vec4(wish, told.wish, count, canCall ? 1 : 0)
     if (c < 4.5) return zl
     if (c < 5.5) return zr
     if (c < 6.5) return vec4(openL, openR, 0, H)
@@ -516,10 +511,14 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   // While a heron passes over, or the dragon is out, nobody sets off anywhere.
   const v0 = guest.at(vec2(0, 0))
   const calmUntil = anew ? 0 : (same(v0.x, HERON) || same(v0.x, DRAGON)) && t - v0.y < 1 ? t + 26 : a1.y
-  if (busy < 0.5 && o0.w > 0.5) nextAct = max(nextAct, t + (14 + rand(9, 1) * 30) / max(pace, 0.1))
+  // Calm, they rest twice as long and more in between. Lively, a third as long, and from the moment it is asked for.
+  const move = mod(floor(wish / 24), 3)
+  const idle = same(move, 1) ? 2.4 : same(move, 2) ? 0.35 : 1
+  if (same(move, 2)) nextAct = min(nextAct, t + 16)
+  if (busy < 0.5 && o0.w > 0.5) nextAct = max(nextAct, t + ((14 + rand(9, 1) * 30) * idle) / max(pace, 0.1))
   const acts = !anew && busy < 0.5 && t >= nextAct && pace > 0.15 && t > calmUntil && rests > 0.5
   if (acts) {
-    nextAct = t + (16 + rand(9, 2) * 30) / max(pace, 0.1)
+    nextAct = t + ((16 + rand(9, 2) * 30) * idle) / max(pace, 0.1)
     const free = restsElse > 0.5 ? restsElse : rests
     let nth = floor(rand(9, 3) * free * 0.999)
     for (let j = 0; j < KOI; j++) {
@@ -549,7 +548,9 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   }
 
   // One koi comes to the message box when the session waits for the person.
-  let caller = anew ? -1 : a1.x
+  // Never one more than the person asked for.
+  const isSpare = (j: number): boolean => wanted > -0.5 && j > wanted - 0.5 && j < LIVE - 0.5
+  let caller = anew || isSpare(a1.x) ? -1 : a1.x
   if (isWaiting && canCall && !anew) {
     if (caller < -0.5) {
       let best = NEVER
@@ -557,7 +558,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
         const k = koi.at(vec2(0, j))
         const m = koi.at(vec2(2, j)).x
         const d = min(far(k.x - l, k.y - top), far(k.x - r, k.y - top))
-        if (d < best && m < LEAVE - 0.5) {
+        if (d < best && m < LEAVE - 0.5 && !isSpare(j)) {
           best = d
           caller = j
         }
@@ -584,7 +585,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   }
   if (until > 0 && (t > until || (rounds < 1.5 && t > w0.w + 1) || startled > 0.5)) {
     until = 0
-    nextCircle = t + 420 + rand(9, 5) * 420
+    nextCircle = t + (420 + rand(9, 5) * 420) * idle
   }
   if (canCircle && until <= 0 && count > 1.5 && (anew || (t > nextCircle && busy < 0.5 && rests > 1.5 && hush < 0.2 && order < 0.5))) {
     until = t + (anew ? 150 : 100 + rand(9, 6) * 90)
@@ -891,6 +892,10 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
   // ---- who comes ----
   const isNight = state.x < 0.5
   const isCold = s < 91 || s > 304
+  const visits = visitsNow()
+  const isEmpty = same(mod(wishNow(), 8), 1) // no koi, so none that leaps and no golden one
+  const isOften = same(visits, 2)
+  if (isOften && kind < 0.5) next = min(next, t + 20)
   const chance = (k: number): number => {
     let w = 0
     if (same(k, FRY)) w = 3.8
@@ -902,11 +907,13 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
     if (same(k, TURTLE)) w = isCold ? 0.6 : 1.3
     if (same(k, DUCK)) w = 0.15
     if (same(k, HERON)) w = 0.25
-    if (zones < 0.5) w = 0
+    if (zones < 0.5 || (isEmpty && (same(k, JUMP) || same(k, GOLD)))) w = 0
     if (same(k, PETALS) && s > 59 && s < 152) w = 2
     if (same(k, LEAVES) && s > 243) w = 2
     if (same(k, SNOW) && (s > 334 || s < 60)) w = 1.4
     if (same(k, RAIN)) w = 0.9
+    // More of them means more animals, the rare ones too, and not more weather.
+    if (isOften && w > 0) w = k > PETALS - 0.5 && k < RAIN + 0.5 ? w * 0.4 : max(w, 1.2)
     return same(k, last) ? 0 : same(k, before) ? w * 0.15 : w
   }
   const forced = told.title < 1000.5 || told.title > 1014.5 ? 0 : round(told.title) - 1000
@@ -914,7 +921,7 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
   // because a session waits for its person most of the day.
   const held = guest.at(vec2(8, 0)).w
   const hold = told.waiting < 0.5 ? 0 : held > 0.5 ? held : t + 90
-  const isFree = kind < 0.5 && state.y < 0.2 && told.person < 0.5 && (hold < 0.5 || t > hold)
+  const isFree = kind < 0.5 && !same(visits, 1) && state.y < 0.2 && told.person < 0.5 && (hold < 0.5 || t > hold)
   if (kind < 0.5 && t >= next && !isFree) next = t + 6
   if ((isFree && t >= next) || (kind < 0.5 && forced > 0.5 && t > next - 60)) {
     let sum = 0
@@ -1126,7 +1133,7 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
   if (same(kind, HERON) && age > 8) ends = 1
   if (kind > 0.5 && zones < 0.5 && (kind < PETALS - 0.5 || kind > RAIN + 0.5)) ends = 1
   if (ends > 0.5) {
-    next = max(from + 120 + rand(30, 6) * 60, t + 25)
+    next = isOften ? t + 8 + rand(30, 6) * 12 : max(from + 120 + rand(30, 6) * 60, t + 25)
     before = last
     last = kind
     kind = 0
@@ -1459,7 +1466,7 @@ const koi: Buffer = buffer({ size: [26, KOI], float: 32, filter: 'nearest' }, (p
     deep = max(deep, g)
   }
   const hurry = s1.w > 0.85 && rise < 0.2 ? 1 + 1.6 * smoothstep(12, 50, min(hx - l, r - hx)) : 1
-  const cruise = 4.6 * pace
+  const cruise = 4.6 * pace * (same(moveNow(), 1) ? 0.72 : same(moveNow(), 2) ? 1.35 : 1)
   let thrust = 0
   let sink = zones < 0.5 ? mix(0.95, 0.3, rise) : same(caller.x, RAIN) ? 0.3 : 0
   let most = 0.1 * pace
@@ -1625,7 +1632,7 @@ const koi: Buffer = buffer({ size: [26, KOI], float: 32, filter: 'nearest' }, (p
     // Pulse and glide: a beat or two of the tail, then a straight-bodied coast while the speed runs down.
     if (t > pulse) {
       push = 1 - push
-      pulse = t + (push > 0.5 ? 0.9 + rand(i, 30) * 1.1 : 1.6 + rand(i, 30) * 2) / max(pace, 0.3)
+      pulse = t + (push > 0.5 ? 0.9 + rand(i, 30) * 1.1 : (1.6 + rand(i, 30) * 2) * (same(moveNow(), 2) ? 0.4 : 1)) / max(pace, 0.3)
     }
     bearing = atan(toY - y0, toX - x0)
     thrust = push > 0.5 ? speed * 1.35 * hurry : 0
@@ -1856,6 +1863,11 @@ const pads: Buffer = buffer({ size: [PADS, 4], float: 32, filter: 'nearest' }, (
   let key = 0
   let on = false
   let n = i
+  // With few, the open water keeps its corners and half of what grows there. With many, the clusters of a wide shore come to a
+  // narrower one too.
+  const lots = padsNow()
+  const broad = same(lots, 2) ? 38 : 130
+  const fitted = (room: number): number => clamp(room / 100, 0.62, 1) // how big those are there
   if (i < 6.5) {
     which = hasL ? 0 : 3
     x = hasL ? openL + 13 * gl : openL + 1
@@ -1885,24 +1897,25 @@ const pads: Buffer = buffer({ size: [PADS, 4], float: 32, filter: 'nearest' }, (
     which = hash(s, 4, 64) < 0.5 ? 4 : 2
     x = openL + wl * 0.5
     y = H * 0.8
+    k = fitted(wl)
     key = 4
-    on = hasL && wl > 130
+    on = hasL && wl > broad
   } else if (i < 22.5) {
     n = i - 20
     x = openL + wl * 0.42
     y = H * 0.2
     sx = -1
-    k = 1.1
+    k = 1.1 * fitted(wl)
     key = 5
-    on = hasL && wl > 130
+    on = hasL && wl > broad
   } else if (i < 26.5) {
     n = i - 23
     which = 2
     x = openL + wl * 0.68
     y = H * 0.5
-    k = 0.9
+    k = 0.9 * fitted(wl)
     key = 6
-    on = hasL && wl > 130
+    on = hasL && wl > broad
   } else if (i < 33.5) {
     n = i - 27
     which = hasR ? 1 : 3
@@ -1936,15 +1949,16 @@ const pads: Buffer = buffer({ size: [PADS, 4], float: 32, filter: 'nearest' }, (
     x = R - wr * 0.55
     y = H * 0.72
     sx = -1
+    k = fitted(wr)
     key = 12
-    on = hasR && wr > 130
+    on = hasR && wr > broad
   } else if (i < 53.5) {
     n = i - 51
     x = R - wr * 0.62
     y = H * 0.16
-    k = 1.1
+    k = 1.1 * fitted(wr)
     key = 13
-    on = hasR && wr > 130
+    on = hasR && wr > broad
   } else n = i - 54
   // Two small ones hang into the water above the chat.
   const isHung = i > 53.5
@@ -1966,7 +1980,7 @@ const pads: Buffer = buffer({ size: [PADS, 4], float: 32, filter: 'nearest' }, (
   // Never one that would lie wholly under the words or the title.
   const m = rad * 0.2
   const isUnder = (hx > chatL + m && hx < chatR - m && (end <= 0 || hy > bar + m)) || (hy < bar - m && hx < (end > 0 ? end - m : l))
-  const isThere = isHung ? end > 0 && chatR - from0 > 40 : on && n < count - 0.5 && !isUnder
+  const isThere = isHung ? end > 0 && chatR - from0 > 40 : on && n < count - 0.5 && !isUnder && !(same(lots, 1) && (n > count * 0.45 || key < 0.5 || (key > 2.5 && key < 6.5) || (key > 10.5 && key < 13.5)))
   if (row < 0.5) return vec4(hx, hy, rad, layer)
   // It opens in a third of a second, and closes the same way.
   const grown = clamp((anew ? (isThere ? 1 : 0) : pads.at(vec2(i, 3)).z) + (isThere ? 3 : -3) * tick, 0, 1)

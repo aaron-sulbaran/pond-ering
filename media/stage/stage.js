@@ -102,6 +102,14 @@ export const SCENES = {
 
   hero: { w: 1504, h: 979, secs: 8, loop: 1, start(mode) { const w = windowOf({ into: shown(mode, 1400, 875), w: 1400, h: 875, list: 250, mode, koi: 5, seed: 20455 }); w.step(16); return () => { w.step(1 / 12); w.draw() } } },
 
+  // The card that /pond opens, with two koi asked for.
+  card: { w: 1504, h: 804, secs: 8, loop: 1, start(mode) {
+    const w = windowOf({ into: shown(mode, 1400, 700), w: 1400, h: 700, mode, koi: 2, seed: 20447, talk: [['p', 'All 15 plants are in. The journal now opens on the one that needs water next.'], ['run', 'Edited 4 files'], ['mine', 'Nice. Only two koi in here, please.'], ['p', 'Done. There are two now, in this project only.']] })
+    const rows = [['Koi', ['Automatic', 0, 1, 2, 3, 4, 5, 6], 2], ['Visitors', ['None', 'Sometimes', 'Often'], 'Sometimes'], ['Movement', ['Calm', 'Normal', 'Lively'], 'Normal'], ['Lily pads', ['Few', 'Normal', 'Many'], 'Normal'], ['For', ['This project', 'Every project'], 'This project']]
+    const card = make(`<div class="groups">${rows.map(([name, all, on]) => `<div><h6>${name}</h6>${all.map(v => `<b class="${v === on ? 'on' : ''}">${v}</b>`).join('')}</div>`).join('')}</div><b>Done</b><b>Undo what is set for this project</b>`, 'choices'), box = w.el.querySelector('.box'); w.el.append(card)
+    place(card, { left: box.offsetLeft, width: box.offsetWidth, bottom: 40 + box.offsetHeight + 10 }); place(w.el.querySelector('.chat'), { bottom: 40 + box.offsetHeight + 14 + card.offsetHeight })
+    w.step(20); return () => { w.step(1 / 12); w.draw() } } },
+
   // Panels open and close. The pond goes under calm water, waits, and comes up where there is room.
   panels: { w: 1504, h: 979, secs: 13, start(mode) {
     const w = windowOf({ into: shown(mode, 1400, 875), w: 1400, h: 875, list: 0, mode, koi: 6, seed: 20441 }), first = () => { w.s.list = 0; w.s.panel = 0; w.pond.setLayout(w.lay()) }
@@ -164,7 +172,7 @@ export const SCENES = {
     const n = box('.name'), say = box('.say'), f = box('.foot span'), live = box('.live'), T = "font:500 19px/25px 'Albert Sans'", S = t => `<span style="font-weight:400;font-size:16.5px;color:var(--soft)">${t}</span>`
     svg(`<path d="M${n.l} 84v-10H${n.r}v10M${(n.l + n.r) / 2} 74V58"/><path d="M250 612v14M1050 612v14M250 619H1050"/><path d="M228 ${live.m}H${live.l - 8}"/><path d="M1068 ${say.m}H${box('.box').r - 14}"/><path d="M228 ${f.m}H${f.l - 6}"/>`)
     label(set, 250, 26, 700, `How long the title is ${S('so the water can start beside it')}`, T); label(set, 250, 632, 800, `How wide the chat is ${S('so the water stops where your words begin')}`, T + ';text-align:center')
-    label(set, 24, live.m - 38, 196, `When a turn starts and ends<br>${S('so a koi can come over')}`, T + ';text-align:right'); label(set, 1076, say.m - 38, 190, `That you’re typing<br>${S('never what you type')}`, T); label(set, 24, f.m - 26, 196, `Which folder<br>${S('for the one setting')}`, T + ';text-align:right')
+    label(set, 24, live.m - 38, 196, `When a turn starts and ends<br>${S('so a koi can come over')}`, T + ';text-align:right'); label(set, 1076, say.m - 38, 190, `That you’re typing<br>${S('never what you type')}`, T); label(set, 24, f.m - 26, 196, `Which folder<br>${S('for your settings')}`, T + ';text-align:right')
     return () => {}
   } },
 
