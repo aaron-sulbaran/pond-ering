@@ -240,9 +240,8 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const H = tall()
 
   // ---- how the app is laid out ----
-  // The app counts no more than about 1512 by 945 points, so in a bigger window one of its points is more than one of the
-  // screen's, by an amount it does not say. The picture under the pond says it: that one is drawn at the window's true size and
-  // has a strip along its top and foot, too faint to see, that is always as long.
+  // In a window bigger than about 1512 by 945 one of the app's points is more than one of the screen's, by an amount it does not
+  // say. The strip in the picture under the pond does: it is always as long.
   const stripAt = (x: number): number => scene.sample(vec2(x, 1 - 3 / size.y)).b
   const inStrip = stripAt(0.002)
   const pastStrip = stripAt(0.998)
@@ -258,7 +257,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const k0 = hub.at(vec2(15, 1))
   // Something the layout keeps from one frame to the next.
   const kept = (n: number): number => hub.at(vec2(n, 0)).w
-  // 0 not running, or cleared by the app, 1 running and told nothing yet, 2 laid out.
+  // 0 not running, or cleared by the app, 1 told nothing yet, else 2 more than when it was laid out, or last moved soon after.
   const had = first ? 0 : b1.y
   const isGiven = composer.z - composer.x > 0.001
   // A told number closes in on its new value by the same share each time, so one step already says where it is going.
@@ -271,7 +270,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const isBig = size.x * size.y > 1420000
   const learned = had < 0.5 ? LETTER : hub.at(vec2(8, 1)).w
   const paneThen = (chat + 0.5) * learned
-  const screen = abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isGiven && isSized ? min(BOX, paneThen - GUTTER) / (composer.z - composer.x) : size.x
+  const screen = isBig && abs(inStrip - pastStrip) > 0.008 ? STRIP / max(shortest, 0.05) : isBig && isGiven && isSized ? min(BOX, paneThen - GUTTER) / (composer.z - composer.x) : size.x
   const usual0 = had < 0.5 ? LIST : k0.w
   const middle = ((composer.x + composer.z) / 2) * screen
   const boxWide = (composer.z - composer.x) * screen
@@ -286,34 +285,34 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     const counted = letters > 10 ? ((letters + 0.5) * wide) / (chat + 0.5) : stops > 1.5 ? boxWide : boxIn(wide)
     return from < -10 || to < -10 || min(abs(boxWide - boxIn(wide)), abs(boxWide - counted)) > 14 ? 0 : 1 + stops
   }
-  // Letters may get wider one day. The box says how wide they are, coarsely.
+  const isBoxMoved = isGiven && had > 0.5 && abs(composer.x - kept(10)) + abs(composer.z - kept(11)) > 0.0008
+  const isMoved = had > 0.5 && (abs(chat - kept(13)) > 0.5 || abs(screen - kept(12)) > 3 || isBoxMoved)
+  const changed = had < 0.5 || isMoved ? t : hub.at(vec2(11, 1)).y
+  // A box that lies still says how wide letters are.
   const byLetters = isGiven && letters > 40 ? boxWide / (letters + 0.5) : 0
-  const isOther = byLetters > 4 && byLetters < 16 && fits((chat + 0.5) * (abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER)) > 2.5
-  const letter = !isOther ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
+  const letter = had > 1.5 && t - changed < 1 ? learned : abs(byLetters / LETTER - 1) < 0.02 ? LETTER : byLetters > 4 && byLetters < 16 && fits((chat + 0.5) * byLetters) > 2.5 ? byLetters : learned
   const unit = clamp(size.x / max(screen, 1), 0.2, 1) / CELL
-  // Never wider than the window.
   const pane = min((chat + 0.5) * letter, screen)
-  // The letters in the box say how wide it is too. The wider answer leaves the words more room.
+  // The letters in the box say how wide it is too. The wider answer wins.
   const byCount = letters > 10 ? min((letters + 0.5) * letter, pane - 8) : 0
   const boxNow = byCount > boxIn(pane) + 14 ? byCount : boxIn(pane)
   // The app can go on saying where the box was before the panels changed. So once the chat has another width and the box has
   // not moved in a while, or at the start, it has to fit, or the width alone counts until the box moves again.
   const beside = screen - pane
   const moved0 = hub.at(vec2(2, 0)).z
-  const isBoxMoved = isGiven && had > 0.5 && abs(composer.x - kept(10)) + abs(composer.z - kept(11)) > 0.0008
   // A late width is no reason to doubt a box that has just moved.
-  const isMoved = had > 0.5 && (abs(chat - kept(13)) > 0.5 || abs(screen - kept(12)) > 3 || isBoxMoved)
-  const changed = had < 0.5 || isMoved ? t : hub.at(vec2(11, 1)).y
   const isSame = abs(composer.x - b0.z) + abs(composer.z - b0.w) < 0.0008 && abs(chat - kept(14)) > 1.5 && changed - moved0 > 4
   const isPlain = isStop(beside, usual0) || isStop(beside, RAIL) || abs(beside - usual0 - RAIL) < 10
   const isStuck = isGiven && isSized && !isBoxMoved && (moved0 < -0.5 || (had > 1.5 ? isSame && fits(pane) < 1.5 : had > 0.5 && fits(pane) < (isPlain ? 1.5 : 0.5)))
   const isKnown = isGiven && !isStuck
 
-  // Nothing is laid out while it moves. The pond goes under calm water, waits until all it hears lies still, and comes back up in
-  // its new place. The box and the chat's width come by different ways, one a little after the other, so where the two together
-  // would put the session list somewhere new it waits longer. At the start it waits a second for the chat's width,
-  // and never goes by the first frame, when a told number may still be on its way.
-  const isOff = had < 1.5 || (isSized && abs(chat - kept(14)) > 0.5) || abs(screen - kept(15)) > 6 || (isKnown && abs(composer.x - b0.z) + abs(composer.z - b0.w) > 0.003)
+  // The pond goes under calm water while things move and comes up in its new place. The box and the chat's width come one after the
+  // other. Once both are new and agree, that is it. If not, or while somebody drags an edge, it waits a little. It never goes by the
+  // first frame, when a told number may still be on its way. On a busy computer a wait takes far longer than it says.
+  const isNewBox = isKnown && abs(composer.x - b0.z) + abs(composer.z - b0.w) > 0.003
+  const isNewChat = isSized && abs(chat - kept(14)) > 0.5
+  const isResized = abs(screen - kept(15)) > 6
+  const isOff = had < 1.5 || isNewChat || isNewBox || isResized
   let list = had < 0.5 ? LIST : b0.x
   let usual = usual0
   let settled = had < 0.5 ? 0 : k0.z
@@ -322,8 +321,9 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   let boxR = had < 0.5 ? 0.743 : b0.w
   const byBox = middle - pane / 2
   const pastBox = screen - byBox - pane
-  const isLikely = !isGiven || !isSized || (isKnown && isStop(byBox, usual) && isStop(pastBox, RAIL))
-  const isLaid = isOff && (isKnown || isSized) && (had < 0.5 ? false : had < 1.5 ? (isSized ? t - changed > 0.3 : t > 1) && kept(9) < 0.01 : t - changed > (isLikely ? 0.3 : 1))
+  const isBoth = isNewBox && isNewChat
+  const wait = had < 1.5 && !isSized ? 1 : isKnown && isSized && isStop(byBox, usual) && (isBoth || isResized || isStop(pastBox, RAIL)) && t + 2 - had > 0.6 ? 0.09 : isBoth || !isGiven || !isSized || (isStop(byBox, usual) && (isResized || isStop(pastBox, RAIL))) ? 0.3 : 1
+  const isLaid = isOff && (isKnown || isSized) && had > 0.5 && kept(9) < (had < 1.5 ? 0.01 : dt > 0.045 ? 0.4 : 0.15) && t - changed > wait
   if (isLaid) {
     const isFirstLook = had < 1.5
     // Beside the chat stand the session list and whatever is open on the right, and only what they take together is known.
@@ -363,7 +363,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const isAlone = had < 1.5 && !isLaid // nobody has said a thing
   const anew = had < 0.5 || (isLaid && had < 1.5)
   const boxT = isKnown ? composer.w : had < 0.5 ? 0.13 : b1.x
-  const shown = anew ? 0 : clamp(kept(9) + ((isAlone ? t > 2.5 && !isKnown && !isSized : !isOff || isLaid) ? tick / 0.6 : -tick / 0.15), 0, 1)
+  const shown = anew ? 0 : clamp(kept(9) + ((isAlone ? t > 2.5 && !isKnown && !isSized : !isOff || isLaid) ? tick / (dt > 0.045 ? 0.1 : 0.17) : -tick / 0.15), 0, 1)
   const l = (boxL * size.x) / CELL
   const r = (boxR * size.x) / CELL
   const top = H - (boxT * size.y) / CELL
@@ -707,7 +707,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
 
   if (row < 1.5) {
     if (c < 0.5) return vec4(list, end, boxL, boxR)
-    if (c < 1.5) return vec4(boxT, isLaid || had > 1.5 ? 2 : 1, anew ? 1 : 0, anew ? t * 0.2 : b1.w + tick * 0.2)
+    if (c < 1.5) return vec4(boxT, isLaid || (had > 1.5 && isMoved && t + 2 - had < 0.6) ? t + 2 : max(had, 1), anew ? 1 : 0, anew ? t * 0.2 : b1.w + tick * 0.2)
     if (c < 2.5) return vec4(day, hush, rise, stirred)
     if (c < 3.5) return vec4(acts ? who : anew ? -1 : a0.x, nextAct, act1, act2)
     if (c < 4.5) return vec4(order, who, mate, busy)
@@ -1992,20 +1992,21 @@ const pads: Buffer = buffer({ size: [PADS, 4], float: 32, filter: 'nearest' }, (
   const isUnder = (hx > chatL + m && hx < chatR - m && (end <= 0 || hy > bar + m)) || (hy < bar - m && hx < (end > 0 ? end - m : l))
   const isThere = isHung ? end > 0 && chatR - from0 > 40 : on && n < count - 0.5 && !isUnder && !(same(lots, 1) && (n > count * 0.45 || key < 0.5 || (key > 2.5 && key < 6.5) || (key > 10.5 && key < 13.5)))
   if (row < 0.5) return vec4(hx, hy, rad, layer)
-  // It opens in a third of a second, and closes the same way.
-  const grown = clamp((anew ? (isThere ? 1 : 0) : pads.at(vec2(i, 3)).z) + (isThere ? 3 : -3) * tick, 0, 1)
+  // It opens and closes in a third of a second.
+  const isSet = anew || hub.at(vec2(7, 0)).w > 0.5
+  const grown = clamp((isSet ? (isThere ? 1 : 0) : pads.at(vec2(i, 3)).z) + (isThere ? 3 : -3) * tick, 0, 1)
   if (row > 2.5) return vec4(own, slit, grown, more < 0.5 && !isHung ? (which < 1.5 ? 0 : same(which, 3) ? -1 : 1) : -1)
   if (anew) return row < 1.5 ? vec4(0, 0, 0, 0) : vec4(round(hx), round(hy), -9, -99)
 
   const was = pads.at(vec2(i, 0))
-  const m1 = pads.at(vec2(i, 1))
+  const m1 = isSet ? vec4(0, 0, 0, 0) : pads.at(vec2(i, 1))
   const m2 = pads.at(vec2(i, 2))
   const tap = hub.at(vec2(12, 1))
   const isTapped = same(tap.z, 3) && same(tap.w, i)
   const isRocked = same(guest.at(vec2(8, 0)).y, i)
   if (row < 1.5) {
-    // Pads float: a nudge carries them a little way and they ease back. When the panels move they are set down anew, out of sight.
-    if (hub.at(vec2(7, 0)).w > 0.5) return vec4(0, 0, 0, 0)
+    // Pads float: a nudge carries them a little way and they ease back. A new layout sets them down anew.
+    if (isSet) return vec4(0, 0, 0, 0)
     let ox = clamp(m1.x + was.x - hx, -90, 90)
     let oy = clamp(m1.y + was.y - hy, -90, 90)
     let vx = m1.z

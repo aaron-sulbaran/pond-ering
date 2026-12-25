@@ -225,6 +225,8 @@ The whole pond is one file, `plugin/hooks/pond.ts`, in the app's shader language
 | `layout.mjs` | Is the pond where the app is, and never seen anywhere else? Run it after any change to where things lie. |
 | `glide.mjs`, `crowd.mjs`, `crowdswim.mjs` | Do panels, pads and koi come and go as they should? |
 | `act.mjs 1` to `act.mjs 10` | Does it answer clicks, typing and waiting? |
+| `settle.mjs <frames a second>` | How long until the pond lies still after a panel or the window changes, by the clock on the wall? |
+| `chance.mjs <how many> <one, two, win or many>` | The same for random changes, one or several in a row. Does it always end up in the right place? |
 | `soak.mjs <seed> <seconds>` | Does it survive rough handling, with every number checked? |
 | `flash.mjs dark stir` | Does it flicker? |
 | `shot.mjs rail dark` | A picture of it. |

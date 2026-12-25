@@ -38,7 +38,7 @@ export function restart() { time = 0; frame = 0; first = true; for (const b of G
 export function clear() { frame = 0; first = true; for (const b of G.passes) { b.W = 0; b.data = null; b.done = false; b.cover = 0 } }
 export function run(d, opt = {}) {
   dt = frame ? d : 1 / 30; first = frame === 0; if (frame) time = Math.fround(time + d)
-  if (opt.composer) composer = vec4(...opt.composer); if (opt.size) { const [w, h] = opt.size, a = shrink(w, h); G.css = [w, h]; size = vec2(w * a, h * a) }
+  if (opt.composer) composer = vec4(...opt.composer); if (opt.size) { const [w, h] = opt.size, a = shrink(w, h); G.css = opt.picture ?? [w, h]; size = vec2(w * a, h * a) }
   for (const b of G.passes) if (b.kind === 'buffer') fit(b)
   for (const b of G.passes) {
     if (!opt.draw && G.always && !G.always.has(b)) continue // what is only for show runs when a still is asked for

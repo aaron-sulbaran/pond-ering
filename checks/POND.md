@@ -34,7 +34,7 @@ Row 0: 0 W, H, box left, box right   1 box top, open left, open right, narrow   
        8 to 15 each koi: length, kind, margin. The fourth of each belongs to the layout: 8 art pixels in a point, 9 how much of
        the pond shows, 10 to 12 where the box was and how wide the screen a frame ago, 13 the chat's width then, 14 and 15 the
        chat and the screen as they last lay still
-Row 1: 0 session list, where the chat ends, box left, box right   1 box top, told nothing yet or laid out (1 or 2), everything new, clouds blown
+Row 1: 0 session list, where the chat ends, box left, box right   1 box top, told nothing yet (1) or 2 more than when it was laid out or went on moving, everything new, clouds blown
        2 day, hush, rise, last stirred   3 traveler, next act, last act, the one before
        4 order, who, who follows, was busy   5 caller, calm until, visitor, sated until
        6 circle: until, x, y, r   7 who circles, both, next circle, side   8 moon x, y, last hit, how wide a letter is
@@ -56,3 +56,17 @@ Where each list starts in DATA: MARKS 0, PROFILE 33, RAFTS 44, LOTUS0 70, LOTUS1
 ## Colors
 
 Every color by night and by day: 0 to 4 water, then 5 shade, 6 sky, 7 skyDim, 8 ripple, 9 veil, 10 white, 11 whiteShade, 12 whiteLight, 13 red, 14 redShade, 15 redLight, 16 ink, 17 inkShade, 18 inkLight, 19 gold, 20 goldShade, 21 goldLight, 22 slate, 23 slateShade, 24 slateLight, 25 tea, 26 teaShade, 27 teaLight, 28 fin, 29 finTip, 30 padRim, 31 padDark, 32 petal, 33 petalShade, 34 petalDeep, 35 heart, 36 to 38 pads, from 39 the visitors' n g G l k b B h w W W w q s S k t T y Y o k r R e o m M a A.
+
+## How it finds its place again
+
+The app looks for the message box four times a second and tells the chat's width by another way, a little earlier or later. The pond
+goes under calm water at the first change. As soon as both are new and agree on where the session list ends, it lies still two or
+three frames later and comes up. It waits longer (0.3 s) when only one of them is there to go by or while an edge is being dragged, so that it
+does not flicker, and a second when the two contradict each other.
+
+The pond's clock is an average of the time between frames that never counts more than a twentieth of a second. At three frames a
+second a wait of 0.3 s takes two real ones. `node checks/settle.mjs 30,10,3` plays the app by the real clock and says how long it all takes.
+`node checks/chance.mjs 200 win` does the same for random changes.
+
+How wide the app's letters are is only learned at the start and from a box that has lain still for a second. In the middle of a window's
+change the box is still a share of the old window, and a width learned from that once stayed wrong for good.
