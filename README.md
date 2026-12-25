@@ -71,7 +71,7 @@ A pixel-art koi pond that lives behind your chat, for while Claude is pondering.
 
 ## Install
 
-Run this once in a terminal, then start a new session in the desktop app.
+Run this once in a terminal. Then start a new session in the desktop app and send a message. The pond comes with your first one.
 
 ```
 claude plugin install pond-ering --marketplace aaron-sulbaran/pond-ering
@@ -79,7 +79,7 @@ claude plugin install pond-ering --marketplace aaron-sulbaran/pond-ering
 
 You can also add it inside the app. Press **+** beside the message box, choose **Plugins**, then **Add marketplace**, and enter `aaron-sulbaran/pond-ering`. The names of those buttons can differ a little between versions.
 
-It shows in the desktop app's Code tab. Your terminal stays as it is.
+It shows in the desktop app's Code tab. Your terminal stays as it is. So far it has only run on a Mac, so on Windows you'd be the first to try it.
 
 <details>
 <summary>Take it out again</summary>
@@ -103,7 +103,7 @@ Type `/pond` and change it while you watch. Or tell Claude, in your own words: "
 </picture>
 </p>
 
-| | You can have | By itself |
+| | You can have | If you don't choose |
 | --- | --- | --- |
 | **Koi** | 0 to 6, or as many as fit | as many as fit |
 | **Visitors** | none, sometimes, often | sometimes |
@@ -148,7 +148,7 @@ At night the moon on the water has the shape of the real one.
 
 ### Somebody may drop by
 
-Who comes depends on whether it's day or night in the app, and on the time of year where you live. Cherry petals fall from March to May, maple leaves from September to November, and snow from December to February. South of the equator it's the other half of the year, so the snow comes in June, and the moon stands the other way up.
+Who comes depends on whether it's day or night in the app, and on the time of year where you live. Cherry petals fall from March to May, maple leaves from September to November, and snow from December to February. In most places south of the equator it's the other way around, so the snow comes in June, and the moon is turned as well.
 
 <p align="center">
 <picture>
@@ -172,7 +172,7 @@ The koi settle down while you type. When your computer is busy, a few of them le
 
 ### Some projects can stay as they are
 
-One more option, "Folders to leave alone", keeps the app's own look in the folders you name, with commas between them. A name also covers folders that begin with it. To set it, run `/plugin configure pond-ering@pond-ering` in Claude Code in a terminal.
+One more option, "Folders to leave alone", keeps the app's own look in the folders you name, with commas between them. A name also covers folders that begin with it. To set it, run `/plugin configure pond-ering@pond-ering` in Claude Code in a terminal. If you got the pond from Anthropic's directory, use the name that `claude plugin list` shows.
 
 <p align="center">
 <picture>
@@ -192,7 +192,7 @@ One more option, "Folders to leave alone", keeps the app's own look in the folde
 
 ## What it can see
 
-It runs on your computer and has no server of its own. All it keeps is what you chose. This is all it looks at, besides the date and your time zone.
+It runs on your computer, makes no network calls and has no server of its own. All it keeps is what you chose. These are the main things it looks at.
 
 <p align="center">
 <picture>
@@ -202,16 +202,18 @@ It runs on your computer and has no server of its own. All it keeps is what you 
 </p>
 
 <details>
-<summary>The same in words</summary>
+<summary>Everything it looks at, in words</summary>
 
 - **That you typed something.** It doesn't read what you typed.
+- **Where your cursor is and when you click**, so that a koi can come.
 - **When a turn starts and ends**, and when Claude is waiting for you.
-- **How wide the chat is**, so that the water stops where your words begin.
-- **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words.
+- **How wide the chat is, where the message box stands and how big the window is**, so that the water stops where your words begin, and whether the app is light or dark.
+- **How smoothly the app is drawing**, so that some koi can leave when your computer is busy.
+- **How long the session's title is**, so that the water can start beside it. It asks the app for the title with the app's own `get_session` tool, counts the letters and forgets the words. The other details in that answer are ignored.
 - **The session's folder and the repository it's in**, so a project can have choices of its own, and whether the desktop app started it.
 - **The date and your time zone**, for the season and the moon.
-- **What you chose.** That is the only thing it keeps, on your computer, with the path of the project it's for.
-- **What you tell Claude about the pond.** So that Claude can change it, the mod gives Claude a small tool. Its description and your pond choices are part of the conversation, like any other tool.
+- **What you chose.** That is the only thing it keeps, and it stays on your computer. A choice for one project is kept with that project's path until you undo it with `/pond`. A choice for every project is kept in the app's own settings. To find it there, the mod asks for the app's list of settings and uses only its own.
+- **What you tell Claude about the pond.** So that Claude can change it, the mod gives Claude a small tool. Its description and your pond choices are part of the conversation, like any other tool. The app doesn't ask you before Claude uses it, and it can only change the four choices above.
 
 </details>
 
@@ -227,13 +229,13 @@ It runs on your computer and has no server of its own. All it keeps is what you 
 
 **It uses too much battery.** Any moving background makes the app redraw all the time while you look at it. Type `/pond` and choose Still.
 
-**You have an older version.** Run this in a terminal, then start a new session.
+**You have an older version.** If you installed it with the command above, run this in a terminal and start a new session. If you got it from Anthropic's directory, updates come from there.
 
 ```
 claude plugin update pond-ering@pond-ering
 ```
 
-**It's something else.** Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it. So far the pond has only run on a Mac.
+**It's something else.** Open an [issue](https://github.com/aaron-sulbaran/pond-ering/issues). Say how big your window is and which panels are open, and add a screenshot if there's nothing private in it.
 
 ## How it's made
 
