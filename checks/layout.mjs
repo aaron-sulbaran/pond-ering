@@ -3,11 +3,12 @@
 // where the box is, or stop saying it. Panels come and go in many orders. Only the layout runs, so this is quick.
 import { S, P, col } from './kit.mjs'
 S.G.always = new Set([P.hub]); S.G.strict = false; S.G.eased = true; S.G.capped = true
+let GUT = 0 // what the message box leaves free beside it, where that is not what was measured
 let LETTER = 7.826 // how wide the app's letters are. One day that may change
 const dt = 1 / 30, [part = 0, parts = 1] = process.argv.slice(2).map(Number)
 let W = 1710, H = 1070, ran = 0, frames = 0; const wrong = [], cells = () => S.shrink(W, H) / 4
-const wide = (list, right) => Math.floor((W - list - right) / LETTER), across = (list, right) => Math.floor(Math.min(769, W - list - right - 64) / LETTER)
-const boxOf = (list, right) => { const p = W - list - right, b = Math.min(769, p - 64), m = list + p / 2; return { boxL: m - b / 2, boxR: m + b / 2, list, end: W - right } }
+const wide = (list, right) => Math.floor((W - list - right) / LETTER), boxIn = p => Math.min(769, p - (GUT || (p < 700 ? 24 : 64))), across = (list, right) => Math.floor(boxIn(W - list - right) / LETTER)
+const boxOf = (list, right) => { const p = W - list - right, b = boxIn(p), m = list + p / 2; return { boxL: m - b / 2, boxR: m + b / 2, list, end: W - right } }
 const hub = () => { const a = col(P.hub, 0, 0), b = col(P.hub, 1, 0), k = cells(); return { boxL: a[2] / k, boxR: a[3] / k, list: b[1] / k, end: b[2] / k, shown: col(P.hub, 9, 0)[3] } }
 const goal = {}, now = { list: 0, right: 0, isTold: false, box: null }
 const off = (g, w) => Object.keys(w).filter(k => Math.abs(g[k] - w[k]) > 13) // about three art pixels
@@ -72,6 +73,9 @@ for (const [w, h] of [[1710, 1070], [1512, 945], [2560, 1400]]) for (const to of
   for (const late of [0.1, 0.6]) for (const first of [0.016, 0.05, 0.1]) { S.restart(); faded = 0; for (const k in goal) delete goal[k]; S.G.values = { date: 357, title: 288, chat: 0, letters: 0 }; now.box = truth; isBad = false; astray = 0; run(late, truth); isBad = false; astray = 0; goal.chat = wide(...to); goal.letters = across(...to); tell(first); run(3, truth); say(`${w} by ${h}, opens with ${to}, the width ${late}s late and uneven by ${first}`, truth) }
   if (w === 1710) for (const from of ANY) if (from !== to) for (const lag of [0.3, 1.5, 2.5]) { start('opens', ...from); run(3, now.box); now.box = truth; run(lag, truth); isBad = false; astray = 0; goal.chat = wide(...to); goal.letters = across(...to); tell(0.05); run(3, truth); isBad = false; say(`${from} becomes ${to}, the width ${lag}s after the box`, truth) }
 })
+// Half a screen, and half a screen with the app zoomed in. The message box takes nearly all of it, and it may leave more or less
+// room one day. The words lie seventeen points inside the box, and the calm water never ends before the box does.
+jobs.push(() => { for (const w of [500, 594, 605, 660, 720, 760, 855]) for (const gut of [0, 24, 40, 64]) for (const box of [true, false]) { W = w; H = 1070; GUT = gut; const n = wrong.length; start(`${w} wide with ${gut || 'the measured room'} beside the box${box ? '' : ', no box'}`, 0, 0, { box }); if (gut && !box) wrong.length = n; const q = col(P.hub, 2, 0), a = col(P.hub, 0, 0), k = cells(), b = boxIn(w), l = (a[2] - 9 * q[0]) / k, r = (a[3] + 9 * q[1]) / k; if (l > (w - b) / 2 + 7 || r < (w + b) / 2 - 7) wrong.push(`${w} with ${gut}${box ? '' : ', no box'}: calm water from ${l.toFixed(0)} to ${r.toFixed(0)}, the box from ${((w - b) / 2).toFixed(0)} to ${((w + b) / 2).toFixed(0)}`) } GUT = 0 })
 // Without the strip, the box has to do.
 jobs.push(() => { for (const [w, h] of [[1710, 1070], [2560, 1400]]) { W = w; H = h; S.G.strip = false; start(`${w}, no strip`, 250, 321); then(`${w}, no strip, the column shuts`, 250, 0); S.G.strip = true } })
 // A tile in a split view, and a window that changes size.

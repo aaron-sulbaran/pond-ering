@@ -155,6 +155,7 @@ const BEFORE = 240
 const LETTER = 7.826
 const BOX = 769
 const GUTTER = 64
+const SLIM = 24 // the same in a chat narrower than 700
 const LIST = 250
 const THINNEST = 188
 const STRIP = 800
@@ -267,7 +268,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const letters = goalOf(told.letters, k0.y)
   const wish = goalOf(told.wish, hub.at(vec2(3, 0)).y)
   const isSized = chat > 20
-  // Without the strip the message box has to do, whose width is known. In a smaller window a point is a point.
+  // Without the strip the message box has to do. In a smaller window a point is a point.
   const isBig = size.x * size.y > 1420000
   const learned = had < 0.5 ? LETTER : hub.at(vec2(8, 1)).w
   const paneThen = (chat + 0.5) * learned
@@ -276,26 +277,31 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const middle = ((composer.x + composer.z) / 2) * screen
   const boxWide = (composer.z - composer.x) * screen
   const isStop = (x: number, at: number): boolean => abs(x) < 10 || abs(x - at) < 10
+  const boxIn = (wide: number): number => min(BOX, wide - (wide < 700 ? SLIM : GUTTER))
   // How well the box fits a chat this wide: 0 not at all, else 1, and 1 more for each side that is as wide as usual.
   const fits = (wide: number): number => {
     const from = middle - wide / 2
     const to = screen - from - wide
-    return abs(boxWide - min(BOX, wide - GUTTER)) > 14 || from < -10 || to < -10 ? 0 : 1 + (isStop(from, usual0) ? 1 : 0) + (isStop(to, RAIL) ? 1 : 0)
+    const stops = (isStop(from, usual0) ? 1 : 0) + (isStop(to, RAIL) ? 1 : 0)
+    // In the middle between two usual sides it is right, however wide the app makes it.
+    return from < -10 || to < -10 || (stops < 1.5 && abs(boxWide - boxIn(wide)) > 14) ? 0 : 1 + stops
   }
-  // Letters may get wider one day. The box says how wide they are, coarsely, so that counts where it is well off and fits.
+  // Letters may get wider one day. The box says how wide they are, coarsely.
   const byLetters = isGiven && letters > 40 ? boxWide / (letters + 0.5) : 0
   const isOther = byLetters > 4 && byLetters < 16 && fits((chat + 0.5) * (abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER)) > 2.5
   const letter = !isOther ? learned : abs(byLetters / LETTER - 1) > 0.02 ? byLetters : LETTER
   const unit = clamp(size.x / max(screen, 1), 0.2, 1) / CELL
   // Never wider than the window, which it can seem to be while that is made smaller.
   const pane = min((chat + 0.5) * letter, screen)
-  const boxNow = min(BOX, pane - GUTTER)
+  // The letters in the box say how wide it is too. The wider answer leaves the words more room.
+  const byCount = letters > 10 ? min((letters + 0.5) * letter, pane - 8) : 0
+  const boxNow = byCount > boxIn(pane) + 14 ? byCount : boxIn(pane)
   // The app can go on saying where the box was before the panels changed. So once the chat has another width and the box has
   // not moved in a while, or at the start, it has to fit, or the width alone counts until the box moves again.
   const beside = screen - pane
   const moved0 = hub.at(vec2(2, 0)).z
   const isBoxMoved = isGiven && had > 0.5 && abs(composer.x - kept(10)) + abs(composer.z - kept(11)) > 0.0008
-  // Told numbers come in steps, and a late width is no reason to doubt a box that has just moved.
+  // A late width is no reason to doubt a box that has just moved.
   const isMoved = had > 0.5 && (abs(chat - kept(13)) > 0.5 || abs(screen - kept(12)) > 3 || isBoxMoved)
   const changed = had < 0.5 || isMoved ? t : hub.at(vec2(11, 1)).y
   const isSame = abs(composer.x - b0.z) + abs(composer.z - b0.w) < 0.0008 && abs(chat - kept(14)) > 1.5 && changed - moved0 > 4
@@ -367,8 +373,10 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const left = l - openL
   const right = openR - r
   const isNarrow = max(left, right) < 34
-  const q0 = clamp(left / 58, 0.22, 1)
-  const q1 = clamp(right / 58, 0.22, 1)
+  // Where hardly anything is left, the calm water ends with the box.
+  const thin = (side: number): number => (side < 6 ? 0.02 : clamp(side / 58, 0.22, 1))
+  const q0 = thin(left)
+  const q1 = thin(right)
   const zlR = l - 15 * q0
   const zrL = r + 15 * q1
   const hasL = zlR - openL - 2 > 14
