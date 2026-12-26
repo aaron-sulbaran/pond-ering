@@ -4,11 +4,13 @@ import type { ThemeSetArgs, ThemeStyle } from 'claude-code'
 import { COLORS } from './colors'
 
 export const SCENE = 'pond-ering'
+/** Calm water under another name, for the moment the pond steps aside. See bringBack in register.tsx. */
+export const ASIDE = 'pond-ering-aside'
 
 // No blur, or the art behind a panel would smear. Half opaque: behind the session list and other panes there is only calm
 // water, and three tenths is where the faintest text reaches 4.5 to 1 on the darkest of it by day. The rest is margin, so
 // that a panel's main text can still be read if a koi strays behind it.
-export const LOOK: ThemeSetArgs = { colors: COLORS, backdrop: { scene: SCENE, glass: { blur: 0, opacity: 0.5 } } }
+export const lookOf = (scene: string): ThemeSetArgs => ({ colors: COLORS, backdrop: { scene, glass: { blur: 0, opacity: 0.5 } } })
 
 // A message is a bubble with stepped corners, and one small pad is moored at its lower left, tucked under its edge. Four
 // points are one art pixel. The drawing is cut in nine: both ornaments sit in corners, so they never stretch, and the two

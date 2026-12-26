@@ -2,7 +2,7 @@
 // and pond.ts draws it. Everything that asks the app for something is in this one file, so that it can be read from top to bottom.
 import type { EngineInterface, Register, Timer } from 'claude-code'
 
-import { LOOK, SCENE, STYLE } from './look'
+import { ASIDE, SCENE, STYLE, lookOf } from './look'
 import { isSouth, turned, zoneHere } from './south'
 import { STILL } from './still'
 import { isWanted } from './where'
@@ -11,6 +11,7 @@ import type { Wish, Wishes } from './wishes'
 
 const TYPING_ENDS_MS = 4_000
 const AWAY_AFTER_MS = 240_000
+const ASIDE_MS = 3_000
 const MOST_WIDTHS = 300
 const DAY_MS = 86_400_000
 const ALT = 'A koi pond from above: koi around the lily pads at its edges, and the moon on the water at night'
@@ -24,6 +25,7 @@ let hasEnded = false // the last turn is over and nobody has answered it
 let isAsked = false // a prompt or a question waits
 let isAway = false
 let isRunning = false
+let isAside = false // the pond is stepping aside for a moment
 let widths = 0 // how often the chat's width changed since somebody last did something
 let chat = 0 // how many letters wide the chat is, with the room beside the message box, or 0 while the app has not said
 let letters = 0 // how many letters fit in the message box, or 0 while the app has not said
@@ -93,6 +95,32 @@ function titleWidth(words: string | undefined): number {
 
   // In steps of sixteen, so a letter more or less moves nothing.
   return Math.min(Math.ceil((length * TITLE_LETTER + TITLE_AROUND) / 16) * 16, TITLE_MOST)
+}
+
+// ---- the look ----
+
+async function dress($: EngineInterface, scene = SCENE): Promise<void> {
+  try {
+    await $.theme.set({ ...lookOf(scene), style: STYLE })
+  } catch (error) {
+    // A build that doesn't take `style` refuses the whole theme, so ask again without it.
+    $.ui.log(String(error))
+    await $.theme.set(lookOf(scene)).catch((reason: unknown) => $.ui.log(String(reason)))
+  }
+}
+
+// When the app's graphics crash, it stops drawing whatever scene was up, in every chat, and remembers that on this computer until
+// it is given another scene. So the pond steps aside for a moment and comes back. It never does so by itself: the app is right to
+// drop a scene that a computer can't take, and nobody but the person can say that something else was to blame.
+async function bringBack($: EngineInterface): Promise<void> {
+  if (!isOn || isAside) return
+  isAside = true
+  await dress($, ASIDE)
+  $.clock.after(ASIDE_MS, async () => {
+    await dress($)
+    isAside = false
+    redraw($)
+  })
 }
 
 // ---- what people choose ----
@@ -200,12 +228,14 @@ async function offer($: EngineInterface): Promise<void> {
       'Reads or changes the pixel-art koi pond behind the chat (the Pond-ering mod): how many koi swim in it, how often visitors ' +
       'such as a frog or a rubber duck come by, how lively it is, and how many lily pads it has. Use it when the person asks for ' +
       'more or fewer fish, more visitors, a calmer pond, one that does not move and the like. Leave out what should stay. With ' +
-      'nothing given it only says what is set. People can also change these themselves with /pond.',
+      'nothing given it only says what is set. It also brings the pond back when it is gone and only the colors are left, which ' +
+      "happens after the app's graphics crash. People can also do all of this themselves with /pond.",
     inputSchema: {
       type: 'object',
       properties: {
         ...Object.fromEntries(WISHES.map(wish => [wish, { type: 'string', enum: [...CHOICES[wish]], description: LABELS[wish].about }])),
         where: { type: 'string', enum: [...PLACES], description: `Where it holds. Use "${HERE}" unless the person says otherwise.` },
+        bring_back: { type: 'boolean', description: 'Brings back a pond that is gone from every chat. Changes no setting.' },
         reset: { type: 'boolean', description: `Drops what was chosen for ${HERE}, so it goes by the choices for ${EVERYWHERE} again.` },
       },
       additionalProperties: false,
@@ -225,13 +255,7 @@ export const register: Register = (on, options) => {
     const repo = await $.session.repo().catch(() => null)
     project = `project ${repo?.root ?? e.cwd}`
     await readChoices($).catch((reason: unknown) => $.ui.log(String(reason)))
-    try {
-      await $.theme.set({ ...LOOK, style: STYLE })
-    } catch (error) {
-      // A build that doesn't take `style` refuses the whole theme, so ask again without it.
-      $.ui.log(String(error))
-      await $.theme.set(LOOK).catch((reason: unknown) => $.ui.log(String(reason)))
-    }
+    await dress($)
     const started = await next(e)
     // Where the mod is loaded anew in the middle of a session the app is here already.
     if ((await $.session.surfaces()).includes('desktop')) await arrive($)
@@ -251,13 +275,13 @@ export const register: Register = (on, options) => {
   // Draws the pond, or calm water.
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
     if (e.surface !== 'desktop' && e.surface !== 'mobile') return next(e)
-    if (e.props.scene !== SCENE || e.props.plugin !== 'pond-ering') return next(e)
+    if ((e.props.scene !== SCENE && e.props.scene !== ASIDE) || e.props.plugin !== 'pond-ering') return next(e)
     const { Shader, Svg } = $.ui.resolve(e)
     const still = <Svg source={STILL} alt={ALT} />
     const wishes = { ...everywhere, ...here }
     // An older app has no Shader in its table. Then there is calm water, in the pond's colors. Somebody who asked for still water
     // gets the same, and then the app has nothing to redraw.
-    if (Shader === undefined || isStill(wishes)) return still
+    if (Shader === undefined || isStill(wishes) || e.props.scene === ASIDE) return still
 
     return (
       <Shader
@@ -385,14 +409,17 @@ export const register: Register = (on, options) => {
     return { text: 'Your pond settings are above the message box.' }
   })
 
-  // Answers the mod's own tool and no other. It changes nothing but the choices above, so the app does not ask first.
+  // Answers the mod's own tool and no other. It changes nothing but the pond and the choices above, so the app does not ask first.
   on('tool.call', { tool: 'mcp__pond-ering__settings' }, async ($, e) => {
     const asked = e as unknown as Record<string, unknown>
     const whom = asked['where'] === EVERYWHERE ? EVERYWHERE : HERE
     const wrong = await inTurn(async () => (asked['reset'] === true ? await forget($) : undefined) ?? (await choose($, readWishes(asked), whom)))
     redraw($)
+    if (wrong !== undefined) return { deny: `That did not work: ${wrong}` }
+    if (asked['bring_back'] !== true) return { result: inWords() }
+    await bringBack($)
 
-    return wrong === undefined ? { result: inWords() } : { deny: `That did not work: ${wrong}` }
+    return { result: `The pond is on its way back, here in a few seconds and in every other chat when it is next opened.\n${inWords()}` }
   })
 
   // The card stands above the message box and not in a panel beside the chat, so the pond stays in view while it changes.
@@ -451,6 +478,9 @@ export const register: Register = (on, options) => {
             }}
           >
             Done
+          </Button>
+          <Button key="bring back" onPress={() => bringBack($)}>
+            Pond gone? Bring it back
           </Button>
           {Object.keys(here).length > 0 && (
             <Button

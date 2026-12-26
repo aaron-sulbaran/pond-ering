@@ -428,3 +428,48 @@ test('where the app keeps nothing the pond comes all the same, and says so when 
   expect((await told()).wish).toBe(0)
   await ui.unmount()
 })
+
+// ---- after a graphics crash ----
+
+const sceneOf = (theme: { backdrop?: unknown } | undefined): unknown => (theme?.backdrop as { scene?: unknown } | undefined)?.scene
+
+test('a pond the app has dropped comes back when asked: another scene for a moment, then its own', async ($, on) => {
+  const { kept, ask } = choices($, on)
+  const { clock, themes, ui } = await open([$, on])
+  expect(themes.map(sceneOf)).toEqual(['pond-ering'])
+  expect(await ask({ bring_back: true })).toMatch(/on its way/)
+  // The app forgets what it dropped once it draws a scene by another name. That is calm water, so nothing blinks.
+  const aside = sceneOf(themes[1])
+  expect(themes).toHaveLength(2)
+  expect(aside === 'pond-ering').toBe(false)
+  await ui.unmount()
+  const other = await $.ui.mount({ ...BACKDROP, props: { ...BACKDROP.props, scene: aside } } as never)
+  expect(((await other.drawn()) as unknown as { type: string }).type).toBe('Svg')
+  await other.unmount()
+  // Asked twice, it steps aside once.
+  await ask({ bring_back: true })
+  expect(themes).toHaveLength(2)
+  await clock.advance(3_000)
+  expect(themes.map(sceneOf)).toEqual(['pond-ering', aside, 'pond-ering'])
+  expect(themes[2]).toEqual(themes[0])
+  const own = await $.ui.mount(BACKDROP)
+  expect(((await own.drawn()) as unknown as { type: string }).type).toBe('Shader')
+  expect(kept).toEqual({})
+  // And again another day.
+  await ask({ bring_back: true })
+  expect(themes).toHaveLength(4)
+  await own.unmount()
+})
+
+test('the card brings the pond back too', async ($, on) => {
+  choices($, on)
+  const { clock, themes, ui } = await open([$, on])
+  const card = await $.ui.mount(CARD)
+  await $.command.run({ command: 'pond', args: '' } as never)
+  await card.press({ key: 'bring back' })
+  await clock.advance(3_000)
+  expect(themes).toHaveLength(3)
+  expect(sceneOf(themes[2])).toBe('pond-ering')
+  await card.unmount()
+  await ui.unmount()
+})

@@ -1,7 +1,7 @@
 {
   "name": "pond-ering",
   "displayName": "Pond-ering",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "description": "A pixel-art koi pond behind your chat in the desktop app, for while Claude is pondering. It stays out of the way of your words, has a day and a night for light and dark mode, and a koi comes to the message box when Claude is waiting for you.",
   "author": {
     "name": "Aaron Sulbaran",
