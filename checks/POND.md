@@ -57,6 +57,16 @@ Where each list starts in DATA: MARKS 0, PROFILE 33, RAFTS 44, LOTUS0 70, LOTUS1
 
 Every color by night and by day: 0 to 4 water, then 5 shade, 6 sky, 7 skyDim, 8 ripple, 9 veil, 10 white, 11 whiteShade, 12 whiteLight, 13 red, 14 redShade, 15 redLight, 16 ink, 17 inkShade, 18 inkLight, 19 gold, 20 goldShade, 21 goldLight, 22 slate, 23 slateShade, 24 slateLight, 25 tea, 26 teaShade, 27 teaLight, 28 fin, 29 finTip, 30 padRim, 31 padDark, 32 petal, 33 petalShade, 34 petalDeep, 35 heart, 36 to 38 pads, from 39 the visitors' n g G l k b B h w W W w q s S k t T y Y o k r R e o m M a A.
 
+## What a koi's columns hold
+
+```
+0 x, y, heading, speed   1 turn rate, beat, tail swing, depth   2 mode, since, goal x, y   3 bearing, next push change,
+pushing, how it means to lie   4 its curve, its pad, its margin, what the trip is for   5 length, level, fin phase, kind
+6 held x, y, beat, fins   7 held flare, held swing, lift, next nibble   8 the best place to go lately: x, y, lie, score
+9 a pad to shelter under and how, a pad to graze at and how   10 how it last touched the water: x, y, when, kind
+11 to 23 the joints: x, y, and the held pose from the head   24 the place being weighed   25 how long it stays, sips, a new pose this frame
+```
+
 ## How it finds its place again
 
 The app looks for the message box four times a second and tells the chat's width by another way, a little earlier or later. The pond

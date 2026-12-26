@@ -62,6 +62,8 @@ HELP = '''**There's no pond.** Start a new session, because a session picks up a
 
 **The page for a new session has the colors and no pond.** The app draws that page itself. The pond comes once you send your first message.
 
+**An older chat has the colors and no pond until you type.** The pond runs inside the chat, so it needs the app to have started that chat. The app does that when you click on it, unless many others are running already. Then it waits until you type. Chats with Remote Control on keep running, so turn that off where you don't need it.
+
 **The water is flat and there are no koi.** You get that while a session opens, when your system asks for less motion, and when Movement is set to still. The app can also stop the pond if it's too much for your computer. A new session brings it back.
 
 **The pond is over your words or in the wrong place.** Open or close the session list once, and the pond finds its place again. If it doesn't, type `/pond`, choose Still and then Normal. The pond then starts over.

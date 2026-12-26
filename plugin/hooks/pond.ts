@@ -1163,11 +1163,7 @@ const guest: Buffer = buffer({ size: [9, 1], float: 32, filter: 'nearest' }, (p)
 })
 
 // ---- the koi ----
-// 0 x, y, heading, speed   1 turn rate, beat, tail swing, depth   2 mode, since, goal x, y   3 bearing, next push change,
-// pushing, how it means to lie   4 its curve, its pad, its margin, what the trip is for   5 length, level, fin phase, kind
-// 6 held x, y, beat, fins   7 held flare, held swing, lift, next nibble   8 the best place to go lately: x, y, lie, score
-// 9 a pad to shelter under and how, a pad to graze at and how   10 how it last touched the water: x, y, when, kind
-// 11 to 23 the joints: x, y, and the held pose from the head   24 the place being weighed   25 how long it stays, sips, a new pose this frame
+// Its columns are listed in checks/POND.md.
 const koi: Buffer = buffer({ size: [26, KOI], float: 32, filter: 'nearest' }, (p): vec4 => {
   const c = p.cell.x
   const i = p.cell.y
@@ -2491,7 +2487,7 @@ const scenery = shapes(
       b = round(m.y)
       c = r
       d = t - m.z
-      if (day < 0.98) fill(a - r - 4, b - r, 2 * r + 8, r + round(r * 1.66) + 1)
+      if (day < 0.98) fill(a - r - 4, b - r, 2 * r + 8, r + max(round(r * 1.66) + 1, r + 6))
     }
     // A drawing, turned a quarter at a time, with its middle at a place. Its color is where its own colors start, or -1 for
     // the shadow it throws.
@@ -2612,7 +2608,8 @@ const scenery = shapes(
       const reach = q.z + 3 + hash(j, s + 2, 9) * 22
       b = round(q.x + o.x + cos(turn) * reach + 3 * sin(t * 0.031 + j))
       c = round(q.y + o.y + sin(turn) * reach * 0.8 + 2 * sin(t * 0.027 + j * 1.3))
-      if (pads.at(vec2(i, 3)).z > 0.5) fill(b, c, 2, hash(j, s + 3, 9) < 0.3 ? 2 : 1)
+      const m = hub.at(vec2(7, 0))
+      if (pads.at(vec2(i, 3)).z > 0.5 && far(b - m.x, c - m.y) > m.z + 3) fill(b, c, 2, hash(j, s + 3, 9) < 0.3 ? 2 : 1)
       kind = WEED
       a = hash(j, s + 4, 9) < 0.5 ? 41 : 45
     }
@@ -2768,7 +2765,9 @@ const scenery = shapes(
       const my = y - floor(b + 0.5)
       const x2 = x - floor(a + 0.5)
       const r = floor(c + 0.5)
-      const isLow = my > r * 0.45
+      // A small one is too small to come apart, so it stays whole, with two marks and two strokes under it.
+      const isBroad = r > 8.5
+      const isLow = isBroad && my > r * 0.45
       const part = mod(my, 4)
       let slip = isLow ? (same(part, 1) || same(part, 3) ? 1 : same(part, 2) ? -1 : 0) : 0
       // Tapped, it comes apart in the water and gathers again.
@@ -2778,11 +2777,15 @@ const scenery = shapes(
         const half = sqrt(max(r * r - (my + 0.5) * (my + 0.5), 0)) * cos(told.moon * TAU)
         const lit = told.moon < 0.5 ? mx + 0.5 >= half : mx + 0.5 <= -half
         // The rabbit that people across East Asia see in the full moon's dark patches, on the nights around it.
-        const isFull = abs(told.moon - 0.5) < 0.035 && r > 8.5
-        const mark = isFull
+        const isFull = abs(told.moon - 0.5) < 0.035
+        const mark = !isBroad
+          ? far(mx + 0.5 + 0.3 * r, my + 0.5 + 0.22 * r) < 0.3 * r || far(mx + 0.5 - 0.3 * r, my + 0.5 - 0.32 * r) < 0.24 * r
+          : isFull
           ? bits(DATA.at(RABBIT + floor(((my + r) / (2 * r)) * 20)), clamp(floor(((mx + r) / (2 * r)) * 22), 0, 21), 1) > 0.5
           : vnoise(mx * 0.26 + 9, my * 0.26 + 4, 35) > 0.6
-        if (far(mx + 0.5, my + 0.5) < r && lit && !(isLow && same(part, 2))) n = my > r * 0.6 || mark ? 11 : 10
+        if (far(mx + 0.5, my + 0.5) < r && lit && !(isLow && same(part, 2))) n = (isBroad && my > r * 0.6) || mark ? 11 : 10
+      } else if (!isBroad) {
+        if ((my == r + 3 && x2 >= round(-0.45 * r) && x2 < round(0.35 * r)) || (my == r + 5 && x2 >= round(-0.1 * r) && x2 < round(0.5 * r))) n = 11
       } else if ((my == round(r * 1.18) && x2 >= round(-0.5 * r) && x2 < 0.42 * r) || (my == round(r * 1.42) && x2 >= round(-0.2 * r) && x2 < 0.5 * r) || (my == round(r * 1.66) && x2 >= round(-0.24 * r) && x2 < 0.1 * r)) n = 11
     } else if (kind < 2.5) {
       if (abs(far(x + 0.5 - a, y + 0.5 - b) - c) < 0.55 && bayer(x, y) < d) n = 9
