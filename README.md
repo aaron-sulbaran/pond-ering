@@ -242,7 +242,7 @@ It makes no network calls and sends nothing anywhere. It runs no commands and no
 
 **The page for a new session has the colors and no pond.** The app draws that page itself. The pond comes once you send your first message.
 
-**An older chat has the colors and no pond until you type.** The pond runs inside the chat, so it needs the app to have started that chat. The app does that when you click on it, unless many others are running already. Then it waits until you type. Chats with Remote Control on keep running, so turn that off where you don't need it.
+**An older chat has the colors and no pond until you type.** The pond runs inside the chat, so it needs the app to have started that chat. The app does that when you click on it, unless many others are running already. Then it waits until you type. Chats you can reach from your phone keep running and count as well.
 
 **The pond is gone from every chat, and only the colors are left.** That happens when the app's graphics crash, for instance while a 3D program needs most of the memory. The app then leaves out the scene that was up, even after a restart, until it gets another one. Type `/pond` and press **Pond gone? Bring it back**, or tell Claude to bring the pond back. If the crash was less than five minutes ago, wait a little first. If it keeps happening with nothing else running, the pond is too much for that computer, and Still is the better choice.
 

@@ -400,8 +400,9 @@ export const register: Register = (on, options) => {
     return next(e)
   })
 
-  on('command.run', { command: 'pond' }, async ($, e, next) => {
-    if (!isInApp) return next(e)
+  // The command is this mod's own and only there in the app, so this always answers. A hook that sometimes passes a command on
+  // counts as a gate for commands.
+  on('command.run', { command: 'pond' }, async $ => {
     await readChoices($).catch((reason: unknown) => $.ui.log(String(reason)))
     isCardOpen = true
     redraw($)
