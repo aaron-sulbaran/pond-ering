@@ -306,9 +306,9 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const isStuck = isGiven && isSized && !isBoxMoved && (moved0 < -0.5 || (had > 1.5 ? isSame && fits(pane) < 1.5 : had > 0.5 && fits(pane) < (isPlain ? 1.5 : 0.5)))
   const isKnown = isGiven && !isStuck
 
-  // The pond goes under calm water while things move and comes up in its new place. The box and the chat's width come one after the
-  // other. Once both are new and agree, that is it. If not, or while somebody drags an edge, it waits a little. It never goes by the
-  // first frame, when a told number may still be on its way. On a busy computer a wait takes far longer than it says.
+  // The pond goes under calm water while things move and comes up in its new place, once the box and the chat's width agree. If not,
+  // or while somebody drags an edge, it waits. It never goes by the first frame, when a told number may still be on its way. On a busy
+  // computer a wait takes far longer than it says.
   const isNewBox = isKnown && abs(composer.x - b0.z) + abs(composer.z - b0.w) > 0.003
   const isNewChat = isSized && abs(chat - kept(14)) > 0.5
   const isResized = abs(screen - kept(15)) > 6
@@ -322,7 +322,9 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
   const byBox = middle - pane / 2
   const pastBox = screen - byBox - pane
   const isBoth = isNewBox && isNewChat
-  const wait = had < 1.5 && !isSized ? 1 : isKnown && isSized && isStop(byBox, usual) && (isBoth || isResized || isStop(pastBox, RAIL)) && t + 2 - had > 0.6 ? 0.09 : isBoth || !isGiven || !isSized || (isStop(byBox, usual) && (isResized || isStop(pastBox, RAIL))) ? 0.3 : 1
+  const isFit = isKnown && isSized && fits(pane) > 0.5
+  const isAgreed = isFit && isStop(byBox, usual) && (isBoth || isResized || isStop(pastBox, RAIL))
+  const wait = had < 1.5 && !isSized ? 1 : isAgreed && t + 2 - had > 0.6 ? 0.09 : isAgreed || (isFit && isBoth) || !isGiven || !isSized ? 0.3 : 1
   const isLaid = isOff && (isKnown || isSized) && had > 0.5 && kept(9) < (had < 1.5 ? 0.01 : dt > 0.045 ? 0.4 : 0.15) && t - changed > wait
   if (isLaid) {
     const isFirstLook = had < 1.5
@@ -429,7 +431,7 @@ const hub: Buffer = buffer({ size: [16, 3], float: 32, filter: 'nearest' }, (p):
     const broad = side < 0.5 ? zl.y - zl.x : zr.y - zr.x
     const isStart = had < 0.5
     const note = i < 0.5 ? unit : i < 1.5 ? shown : i < 2.5 ? (isGiven ? composer.x : isStart ? boxL : kept(10)) : i < 3.5 ? (isGiven ? composer.z : isStart ? boxR : kept(11)) :
-      i < 4.5 ? screen : i < 5.5 ? chat : i < 6.5 ? (isLaid || isStart ? chat : kept(14)) : isLaid || isStart ? screen : kept(15)
+      i < 4.5 ? screen : i < 5.5 ? chat : i < 6.5 ? (isLaid || isStart ? chat : abs(letter - learned) > 0.1 ? -9 : kept(14)) : isLaid || isStart ? screen : kept(15)
     const long = i < 0.5 ? 1 : i < 1.5 ? 0.92 : i < 2.5 ? 0.97 : i < 3.5 ? 0.82 : i < 4.5 ? 1.04 : i < 5.5 ? 0.88 : i < 6.5 ? 0.95 : 1.04
     return vec4(round(45 * long * (zones > 0.5 ? clamp(broad / 40, 0.52, 1) : 0.8)), kind, side, note)
   }

@@ -60,9 +60,10 @@ Every color by night and by day: 0 to 4 water, then 5 shade, 6 sky, 7 skyDim, 8 
 ## How it finds its place again
 
 The app looks for the message box four times a second and tells the chat's width by another way, a little earlier or later. The pond
-goes under calm water at the first change. As soon as both are new and agree on where the session list ends, it lies still two or
-three frames later and comes up. It waits longer (0.3 s) when only one of them is there to go by or while an edge is being dragged, so that it
-does not flicker, and a second when the two contradict each other.
+goes under calm water at the first change. As soon as both are new, the box is as wide as it should be in a chat of that width and
+the session list ends where it did, the pond lies still two or three frames later and comes up. It waits longer (0.3 s) when only one
+of them is there to go by or while an edge is being dragged, so that it does not flicker, and a second when the two contradict each
+other.
 
 The pond's clock is an average of the time between frames that never counts more than a twentieth of a second. At three frames a
 second a wait of 0.3 s takes two real ones. `node checks/settle.mjs 30,10,3` plays the app by the real clock and says how long it all takes.
@@ -70,3 +71,5 @@ second a wait of 0.3 s takes two real ones. `node checks/settle.mjs 30,10,3` pla
 
 How wide the app's letters are is only learned at the start and from a box that has lain still for a second. In the middle of a window's
 change the box is still a share of the old window, and a width learned from that once stayed wrong for good.
+The app says a window's new size only once the picture under the pond is ready, while the box is already a share of the new one. Until
+then the box does not fit the chat, and that is how the pond knows to wait.

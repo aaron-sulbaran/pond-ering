@@ -8,12 +8,12 @@ const pick = a => a[Math.floor(rnd() * a.length)]
 export const boxIn = p => Math.min(769, p - (p < 700 ? 24 : 64))
 export const place = ([W, list, right]) => { const p = W - list - right, b = boxIn(p), m = list + p / 2; return { W, list, right, end: W - right, boxL: m - b / 2, boxR: m + b / 2, chat: Math.floor(p / LETTER), letters: Math.floor(b / LETTER) } }
 let H = 1070
-const seen = W => { const a = col(P.hub, 0, 0), b = col(P.hub, 1, 0), k = S.shrink(W, H) / 4; return { boxL: a[2] / k, boxR: a[3] / k, list: b[1] / k, end: b[2] / k, shown: col(P.hub, 9, 0)[3] } }
+const seen = (W, real = W) => { const a = col(P.hub, 0, 0), b = col(P.hub, 1, 0), k = (S.shrink(W, H) / 4) * (W / real); return { boxL: a[2] / k, boxR: a[3] / k, list: b[1] / k, end: b[2] / k, shown: col(P.hub, 9, 0)[3] } }
 // plan: { first, moves: [{at, to, slide}], every, phase, chatLag: fn, isAhead }
 export function play(plan, log) {
   S.restart()
   const { first, moves, every } = plan
-  let from = first, cur = first, drawnW = first[0], lastW = first[0], wAt = -9
+  let from = first, cur = first, drawnW = first[0], lastW = first[0], sized = first[0], wAt = -9
   const at = now => { // actual layout at time now
     let l = first
     for (const m of moves) if (now >= m.at) { const u = m.slide ? Math.min(1, (now - m.at) / m.slide) : 1; l = [m.to[0], l[1] + (m.to[1] - l[1]) * u, l[2] + (m.to[2] - l[2]) * u] }
@@ -35,13 +35,14 @@ export function play(plan, log) {
   while (now < endAt) {
     const real = at(now), T = place(real)
     if (T.W !== lastW) { lastW = T.W; wAt = now }
-    if (drawnW !== lastW && now - wAt >= (plan.strip ?? 0.5)) drawnW = lastW
+    if (now - wAt >= (plan.strip ?? 0.5)) drawnW = lastW
+    if (!plan.isLate || now - wAt >= (plan.strip ?? 0.5) - 0.05) sized = lastW
     if (now >= nextLook) { if (!plan.stuck) box = T; while (nextLook <= now) nextLook += 0.25 }
     while (queue.length && queue[0][0] <= now) queue.shift()[1]()
     stride += (Math.min(every, 0.05) - stride) * 0.03
     for (const k in told) S.G.values[k] += (told[k] - S.G.values[k]) * (1 - Math.exp(-stride / 0.3))
-    S.run(stride, { size: [T.W, H], picture: [drawnW, H], composer: plan.noBox ? [0, 0, 0, 0] : [box.boxL / box.W, 0.03, box.boxR / box.W, 0.17], draw: false })
-    const h = seen(T.W), after = place(at(now + every))
+    S.run(stride, { size: [sized, H], picture: [drawnW, H], composer: plan.noBox ? [0, 0, 0, 0] : [box.boxL / box.W, 0.03, box.boxR / box.W, 0.17], draw: false })
+    const h = seen(sized, T.W), after = place(at(now + every))
     if (now > 0) {
       const off = ['boxL', 'boxR', 'list', 'end'].some(k => Math.abs(h[k] - T[k]) > 13)
       // open water over the words, the list or a pane
@@ -55,7 +56,7 @@ export function play(plan, log) {
     } else top = 0
     now += every
   }
-  return { worst, worstAt, worstWords, wordsAt, blinks: Math.max(0, blinks - 1), still, final: seen(place(at(now)).W), truth: place(at(now)) }
+  return { worst, worstAt, worstWords, wordsAt, blinks: blinks, still, final: seen(place(at(now)).W), truth: place(at(now)) }
 }
 export { rnd, pick }; export const setSeed = s => { seed = s }
 if (process.argv[1].endsWith('chance.mjs')) {
@@ -73,7 +74,7 @@ if (process.argv[1].endsWith('chance.mjs')) {
       do { to = isWin || at[0] < 1000 ? pick(rooms(pick(Ws))) : pick(rooms(at[0])) } while (to.join() === at.join())
       moves.push({ at: t, to, slide: to[0] === at[0] ? pick([0, 0, 0.15, 0.3]) : 0, lag: pick([0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.45]) , ahead: rnd() < 0.6, count: pick([0, 0.05, 0.3]) }); at = to; t += pick([0.15, 0.3, 0.5, 0.8, 1.2, 2])
     }
-    const plan = { first, moves, every, phase: rnd() * 0.25, noBox: mode.includes('nobox') }
+    const plan = { first, moves, every, phase: rnd() * 0.25, strip: 0.3 + (n % 7) * 0.1, isLate: n % 2 > 0, noBox: mode.includes('nobox') }
     const r = play(plan), end = r.still === null
     stats.still.push(end ? Infinity : r.still - moves.at(-1).at); stats.words.push(r.worstWords); stats.blinks += r.blinks; if (end) stats.never++
     bad.push({ n, plan, r })
